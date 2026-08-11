@@ -6,6 +6,10 @@ import { BAN_ORG_ID } from "@/lib/applications/tenant";
 import { parsePayloadJson, validateApplicationPayload } from "@/lib/applications/validation";
 import type { DocumentKindCode } from "@/lib/applications/catalog";
 import { DOCUMENT_KINDS } from "@/lib/applications/catalog";
+import { loadApplicationCatalog } from "@/lib/applications/typeCatalog";
+import { findOrCreateOrgParty, findOrCreatePersonParty, linkParties } from "@/lib/applications/party";
+import { answersWithoutSignature, dataUrlToImage } from "@/lib/applications/signature";
+import { persistPackSafely, persistSignatureDocument } from "@/lib/applications/generatedDocs";
 import { ALLOWED_MIME, processAndUpload, sizeCapFor } from "@/lib/blob";
 import { clientIp, rateLimited } from "@/lib/rateLimit";
 import { logger } from "@/lib/logger";
@@ -42,35 +46,58 @@ export async function POST(request: Request) {
       files.set(kind, value);
     }
 
-    const validated = validateApplicationPayload(payload, [...files.keys()]);
+    const catalog = await loadApplicationCatalog();
+    const validated = validateApplicationPayload(payload, [...files.keys()], catalog);
     if ("error" in validated) {
       return NextResponse.json({ error: validated.error }, { status: 400 });
     }
 
+    const person = await findOrCreatePersonParty({
+      email: validated.value.contactEmail,
+      displayName: `${validated.value.contactFirstName} ${validated.value.contactLastName}`.trim(),
+      phone: validated.value.contactPhone ?? null,
+    });
+
+    let applicantPartyId = person.id;
+    if (validated.value.typeCode === "corporate" && validated.value.legalName) {
+      const orgParty = await findOrCreateOrgParty({
+        legalName: validated.value.legalName,
+        email: validated.value.contactEmail,
+      });
+      await linkParties({ fromPartyId: person.id, toPartyId: orgParty.id, relCode: "signatory_of" });
+      applicantPartyId = orgParty.id;
+    }
+
     const applicationId = randomUUID();
     const reference = `BAN-APP-${randomBytes(6).toString("hex").toUpperCase()}`;
+    const signatureDataUrl = validated.value.answers.signatureDataUrl;
+    const answers = answersWithoutSignature(validated.value.answers);
 
-    await db.insert(application).values({
-      id: applicationId,
-      orgId: BAN_ORG_ID,
-      reference,
-      typeCode: validated.value.typeCode,
-      statusCode: "submitted",
-      contactFirstName: validated.value.contactFirstName,
-      contactLastName: validated.value.contactLastName,
-      contactEmail: validated.value.contactEmail,
-      contactPhone: validated.value.contactPhone ?? null,
-      contactPosition: validated.value.contactPosition ?? null,
-      legalName: validated.value.legalName ?? null,
-      tradingName: validated.value.tradingName ?? null,
-      registrationNumber: validated.value.registrationNumber ?? null,
-      answers: validated.value.answers,
-      declarationAccepted: true,
-      signedName: validated.value.signedName,
-      signedAt: validated.value.signedAt,
-      proposedAmount: validated.value.proposedAmount,
-      currencyCode: "NAD",
-    });
+    const [created] = await db
+      .insert(application)
+      .values({
+        id: applicationId,
+        orgId: BAN_ORG_ID,
+        reference,
+        typeCode: validated.value.typeCode,
+        statusCode: "submitted",
+        contactFirstName: validated.value.contactFirstName,
+        contactLastName: validated.value.contactLastName,
+        contactEmail: validated.value.contactEmail,
+        contactPhone: validated.value.contactPhone ?? null,
+        contactPosition: validated.value.contactPosition ?? null,
+        legalName: validated.value.legalName ?? null,
+        tradingName: validated.value.tradingName ?? null,
+        registrationNumber: validated.value.registrationNumber ?? null,
+        answers,
+        declarationAccepted: true,
+        signedName: validated.value.signedName,
+        signedAt: validated.value.signedAt,
+        partyId: applicantPartyId,
+        proposedAmount: validated.value.proposedAmount,
+        currencyCode: "NAD",
+      })
+      .returning();
 
     await db.insert(applicationStatusLog).values({
       id: randomUUID(),
@@ -80,6 +107,17 @@ export async function POST(request: Request) {
       toStatusCode: "submitted",
       note: "Application submitted",
     });
+
+    if (signatureDataUrl) {
+      const image = dataUrlToImage(signatureDataUrl);
+      if (image) {
+        try {
+          await persistSignatureDocument(applicationId, image);
+        } catch (error) {
+          logger.error("application.signature.persist_failed", { reference, error: String(error) });
+        }
+      }
+    }
 
     for (const [kind, file] of files) {
       const mime = file.type;
@@ -113,6 +151,10 @@ export async function POST(request: Request) {
         mediaId,
         typeCode: kind,
       });
+    }
+
+    if (created) {
+      await persistPackSafely(created, signatureDataUrl);
     }
 
     logger.info("application.submitted", { type: validated.value.typeCode, reference });

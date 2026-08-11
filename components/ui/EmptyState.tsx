@@ -18,7 +18,7 @@ export function EmptyState({ icon = "cube", title, description, action }: EmptyS
       </span>
       <h3 className="mt-5 text-lg font-semibold tracking-tight">{title}</h3>
       {description ? (
-        <p className="mt-2 max-w-md text-sm text-base-content/60">{description}</p>
+        <p className="mt-2 max-w-md text-sm text-base-content/70">{description}</p>
       ) : null}
       {action ? (
         <Link href={action.href} className="btn btn-primary btn-sm mt-6 rounded-full">

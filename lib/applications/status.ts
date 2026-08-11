@@ -1,7 +1,6 @@
 import type { ApplicationStatusCode } from "./catalog";
 
 const TRANSITIONS: Record<ApplicationStatusCode, ApplicationStatusCode[]> = {
-  draft: ["submitted", "withdrawn"],
   submitted: ["under_review", "withdrawn"],
   under_review: ["more_info", "approved", "rejected"],
   more_info: ["under_review", "withdrawn"],

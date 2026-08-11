@@ -10,6 +10,7 @@ import {
 import { answerRows, documentLabel, statusLabel, typeLabel } from "@/lib/applications/display";
 import type { ApplicationAnswers } from "@/lib/applications/types";
 import { ApplicationDetailClient } from "./ApplicationDetailClient";
+import { loadApplicationCatalog } from "@/lib/applications/typeCatalog";
 
 export const dynamic = "force-dynamic";
 
@@ -22,13 +23,16 @@ export default async function AdminApplicationDetailPage({
   const row = await getApplicationById(id);
   if (!row) notFound();
 
-  const [docs, log, activities] = await Promise.all([
+  const [docs, log, activities, catalog] = await Promise.all([
     listApplicationDocuments(row.id),
     listStatusLog(row.id),
     listActivities(row.id),
+    loadApplicationCatalog(),
   ]);
 
   const answers = (row.answers ?? {}) as ApplicationAnswers;
+  const signatureDoc = docs.find((d) => d.typeCode === "signature");
+  const signatureSrc = answers.signatureDataUrl ?? (signatureDoc ? `/api/media/${signatureDoc.mediaId}` : null);
 
   return (
     <div>
@@ -65,12 +69,12 @@ export default async function AdminApplicationDetailPage({
                 value={row.proposedAmount ? `${row.currencyCode} ${row.proposedAmount}` : "—"}
               />
               <Row label="Signed by" value={row.signedName ?? "—"} />
-              {answers.signatureDataUrl ? (
+              {signatureSrc ? (
                 <div className="grid gap-1 sm:grid-cols-[12rem_1fr]">
                   <dt className="font-medium text-base-content/70">Signature</dt>
                   <dd>
                     <img
-                      src={answers.signatureDataUrl}
+                      src={signatureSrc}
                       alt="Applicant signature"
                       className="h-[72px] w-[196px] border border-base-300 bg-base-100 object-contain"
                     />
@@ -84,6 +88,7 @@ export default async function AdminApplicationDetailPage({
             id={row.id}
             statusCode={row.statusCode}
             hasMembership={!!row.membershipId}
+            activityKinds={catalog.activityKinds}
           />
         </section>
 

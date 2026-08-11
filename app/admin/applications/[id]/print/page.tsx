@@ -13,6 +13,8 @@ export default async function ApplicationPrintPage({ params }: { params: Promise
   if (!row) notFound();
   const docs = await listApplicationDocuments(row.id);
   const answers = (row.answers ?? {}) as ApplicationAnswers;
+  const signatureDoc = docs.find((d) => d.typeCode === "signature");
+  const signatureSrc = answers.signatureDataUrl ?? (signatureDoc ? `/api/media/${signatureDoc.mediaId}` : null);
 
   return (
     <div className="mx-auto max-w-3xl bg-base-100 p-8 text-base-content">
@@ -37,12 +39,12 @@ export default async function ApplicationPrintPage({ params }: { params: Promise
           <PrintRow key={item.label} label={item.label} value={item.value} />
         ))}
         <PrintRow label="Signed by" value={row.signedName ?? "—"} />
-        {answers.signatureDataUrl ? (
+        {signatureSrc ? (
           <div className="grid gap-1 border-b border-base-200 py-2 sm:grid-cols-[12rem_1fr]">
             <dt className="font-medium">Signature</dt>
             <dd>
               <img
-                src={answers.signatureDataUrl}
+                src={signatureSrc}
                 alt="Applicant signature"
                 className="h-[72px] w-[196px] border border-base-300 object-contain"
               />

@@ -1,0 +1,46 @@
+export const chromeCopy = {
+  header: {
+    primaryNav: "Primary",
+    mobileNav: "Mobile",
+    toggleMenu: "Toggle menu",
+    login: "Member Login",
+    apply: "Apply for membership",
+  },
+  footer: {
+    blurb:
+      "The national voice for blockchain in Namibia. Advancing responsible adoption through education, policy, and ecosystem building.",
+    linkedin: "LinkedIn",
+    facebook: "Facebook",
+    instagram: "Instagram",
+    disclaimer:
+      "Content on this website is provided for general information and educational purposes only and does not constitute financial, investment, legal, or tax advice. The Blockchain Association of Namibia is a non-profit membership body and is not a licensed virtual asset service provider.",
+    registrationNote: "Non-profit association. Registration details to follow.",
+  },
+  login: {
+    title: "Sign in",
+    lead: "Access the member portal and administration area.",
+    metaDescription: "Sign in to the Blockchain Association of Namibia member and admin area.",
+    email: "Email",
+    password: "Password",
+    submit: "Sign in",
+    invalid: "Invalid email or password.",
+    failed: "Something went wrong. Please try again.",
+  },
+  signup: {
+    title: "Pay your membership fee",
+    lead: "Use this page after BAN has approved your application. Choose the approved fee band and complete payment. New applicants start at Apply for membership.",
+    chooseTier: "1. Choose your approved fee band",
+    createAccount: "2. Create your account",
+    fullName: "Full Name",
+    fullNamePlaceholder: "Enter your full name",
+    email: "Email Address",
+    emailPlaceholder: "Use the email from your application",
+    password: "Password",
+    passwordPlaceholder: "Choose a password (at least 8 characters)",
+    submit: "Proceed to Payment",
+    applyInstead: "Have not applied yet?",
+    applyLink: "Start an application",
+    failed: "Signup failed. Please try again.",
+    unknown: "An unknown error occurred.",
+  },
+} as const;

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { createElement } from "react";
-import { renderToStream } from "@react-pdf/renderer";
+import { eq } from "drizzle-orm";
 import { isAdmin } from "@/lib/authz";
-import { getApplicationById, listApplicationDocuments } from "@/lib/applications/queries";
-import { ApplicationPackPdf } from "@/components/features/applications/ApplicationPackPdf";
-import type { ApplicationAnswers } from "@/lib/applications/types";
+import { getApplicationById } from "@/lib/applications/queries";
+import { ensureApplicationPack } from "@/lib/applications/generatedDocs";
+import { db } from "@/lib/db";
+import { media } from "@/db/schema";
 import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
@@ -16,38 +16,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const row = await getApplicationById(id);
   if (!row) return new NextResponse("Not found", { status: 404 });
 
-  const docs = await listApplicationDocuments(row.id);
-  const fmt = (d: Date | null) =>
-    d
-      ? new Date(d).toLocaleDateString("en-NA", { year: "numeric", month: "long", day: "numeric" })
-      : null;
-
   try {
-    const element = createElement(ApplicationPackPdf, {
-      reference: row.reference,
-      typeCode: row.typeCode,
-      statusCode: row.statusCode,
-      contactName: `${row.contactFirstName} ${row.contactLastName}`,
-      contactEmail: row.contactEmail,
-      contactPhone: row.contactPhone,
-      contactPosition: row.contactPosition,
-      legalName: row.legalName,
-      tradingName: row.tradingName,
-      registrationNumber: row.registrationNumber,
-      signedName: row.signedName,
-      signedAt: fmt(row.signedAt),
-      proposedAmount: row.proposedAmount,
-      currencyCode: row.currencyCode,
-      answers: (row.answers ?? {}) as ApplicationAnswers,
-      documents: docs.map((d) => ({ typeCode: d.typeCode })),
-      createdAt: fmt(row.createdAt) ?? "",
-    }) as unknown as Parameters<typeof renderToStream>[0];
-
-    const stream = await renderToStream(element);
+    const stored = await ensureApplicationPack(row);
+    const [file] = await db.select().from(media).where(eq(media.id, stored.mediaId)).limit(1);
+    if (!file?.url) return new NextResponse("Stored pack is missing", { status: 500 });
+    const pdf = await fetch(file.url);
+    if (!pdf.ok) return new NextResponse("Could not read stored pack", { status: 502 });
     const headers = new Headers();
     headers.set("Content-Type", "application/pdf");
     headers.set("Content-Disposition", `attachment; filename="${row.reference}.pdf"`);
-    return new Response(stream as unknown as BodyInit, { headers });
+    return new Response(pdf.body, { headers });
   } catch (error) {
     logger.error("admin.applications.pdf_failed", { error: String(error) });
     return new NextResponse("Failed to generate PDF", { status: 500 });

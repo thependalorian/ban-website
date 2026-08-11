@@ -24,8 +24,8 @@ export function MembershipStatusCard({ membership }: { membership: MembershipInf
           <h3 className="text-lg font-semibold">No Membership Found</h3>
           <p className="text-base-content/70">You do not have an active membership yet.</p>
           <div className="card-actions justify-center mt-4">
-            <Link href="/membership" className="btn btn-primary">
-              Become a Member
+            <Link href="/apply" className="btn btn-primary">
+              Apply for membership
             </Link>
           </div>
         </div>

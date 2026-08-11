@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Icon } from "./Icon";
+import { chromeCopy } from "@/lib/copy/chrome";
 
 export function LoginForm() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export function LoginForm() {
     try {
       const res = await signIn("credentials", { email, password, redirect: false });
       if (!res || res.error) {
-        setError("Invalid email or password.");
+        setError(chromeCopy.login.invalid);
         return;
       }
       // Route by role: admins to the back office, members to their portal.
@@ -33,7 +34,7 @@ export function LoginForm() {
       router.push(destination);
       router.refresh();
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(chromeCopy.login.failed);
     } finally {
       setBusy(false);
     }
@@ -47,7 +48,7 @@ export function LoginForm() {
         </div>
       )}
       <label className="grid gap-1.5 text-sm">
-        <span className="font-medium">Email</span>
+        <span className="font-medium">{chromeCopy.login.email}</span>
         <input
           type="email"
           className="input input-bordered"
@@ -58,7 +59,7 @@ export function LoginForm() {
         />
       </label>
       <label className="grid gap-1.5 text-sm">
-        <span className="font-medium">Password</span>
+        <span className="font-medium">{chromeCopy.login.password}</span>
         <input
           type="password"
           className="input input-bordered"
@@ -70,7 +71,7 @@ export function LoginForm() {
       </label>
       <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? <span className="loading loading-spinner loading-sm" /> : null}
-        Sign in
+        {chromeCopy.login.submit}
         {!busy && <Icon name="arrow" size={18} weight="bold" />}
       </button>
     </form>

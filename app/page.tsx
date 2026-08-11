@@ -5,7 +5,11 @@ import { Reveal } from "@/components/Reveal";
 import { Icon } from "@/components/Icon";
 import { StatsBand } from "@/components/ui/StatsBand";
 import { PartnerWall } from "@/components/PartnerWall";
-import { pillars, values, tiers } from "@/lib/content";
+import { pillars, values } from "@/lib/content";
+import { applicationCopy } from "@/lib/copy/applications";
+import { heroImages } from "@/lib/heroImages";
+import { CoverImage } from "@/components/CoverImage";
+import { MembershipPathCards } from "@/components/features/applications/MembershipPathCards";
 
 // True structural facts only; live membership counts join this band once they
 // are meaningful. Never publish aspirational numbers.
@@ -20,13 +24,8 @@ export default function HomePage() {
   return (
     <>
       {/* Hero — asymmetric split (ACT-style entry, BAN Blue accent) */}
-      <section
-        className="relative overflow-hidden border-b border-base-200 bg-cover bg-center text-white"
-        style={{
-          backgroundImage:
-            "url(https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?q=80&w=2000&auto=format&fit=crop)",
-        }}
-      >
+      <section className="relative overflow-hidden border-b border-base-200 text-white">
+        <CoverImage src={heroImages.home} priority />
         <div className="absolute inset-0 bg-black/60" />
         <Container className="relative grid items-center gap-12 py-16 md:py-24 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
@@ -42,8 +41,8 @@ export default function HomePage() {
               blockchain ecosystem across Namibia.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/membership" className="btn btn-primary">
-                Become a Member
+              <Link href="/apply" className="btn btn-primary">
+                {applicationCopy.applyCta}
                 <Icon name="arrow" size={18} weight="bold" />
               </Link>
               <Link href="/what-we-do" className="btn btn-ghost text-white">
@@ -118,54 +117,11 @@ export default function HomePage() {
       <Section tint>
         <Container>
           <Reveal>
-            <SectionHeading
-              title="Find your place in the ecosystem"
-              lead="Whatever your role in Namibia&rsquo;s blockchain journey, there is a membership tier for you."
-            />
+            <SectionHeading title={applicationCopy.marketingTitle} lead={applicationCopy.marketingLead} />
           </Reveal>
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
-            {tiers.map((t, i) => (
-              <Reveal key={t.id} delay={i * 0.06}>
-                <div
-                  className={`flex h-full flex-col rounded-box border bg-base-100 p-7 ${
-                    t.featured ? "border-primary shadow-md ring-1 ring-primary/20" : "border-base-300"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold">{t.name}</h3>
-                    {t.featured && (
-                      <span className="badge badge-primary badge-sm gap-1">
-                        <Icon name="star" size={12} weight="fill" /> Popular
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-1.5">
-                    <span className="text-3xl font-bold tracking-tight">{t.price}</span>
-                    <span className="text-sm text-base-content/60">{t.cadence}</span>
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-base-content/70">{t.who}</p>
-                  <ul className="mt-5 flex-1 space-y-2.5">
-                    {t.benefits.slice(0, 4).map((b) => (
-                      <li key={b} className="flex gap-2.5 text-sm text-base-content/75">
-                        <Icon name="check" size={18} weight="bold" className="mt-0.5 shrink-0 text-primary" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href={t.id === "corporate" ? "/apply/corporate" : `/apply/associate?tier=${t.id}`}
-                    className={`btn mt-6 ${t.featured ? "btn-primary" : "btn-outline"}`}
-                  >
-                    Apply as {t.name}
-                  </Link>
-                </div>
-              </Reveal>
-            ))}
+          <div className="mt-12">
+            <MembershipPathCards />
           </div>
-          <p className="mt-6 text-xs text-base-content/70">
-            Membership fees are billed in Namibian Dollars. Joining BAN is a subscription to a
-            non-profit association, not a purchase, trade, or investment in any virtual asset.
-          </p>
         </Container>
       </Section>
 
@@ -194,7 +150,7 @@ export default function HomePage() {
       <FeatureBand
         title="The Namibia Blockchain Summit"
         lead="Our flagship annual gathering brings local and international stakeholders together to showcase Namibian innovation and shape what comes next."
-        backgroundImage="https://images.unsplash.com/photo-1639762681485-074b7f938ba0?q=80&w=2000&auto=format&fit=crop"
+        backgroundImage={heroImages.default}
       >
         <Link href="/events" className="btn btn-primary">
           About the Summit
@@ -214,8 +170,8 @@ export default function HomePage() {
         title="There is a place for you in Namibia&rsquo;s blockchain community"
         lead="Whether you build, teach, invest, or regulate, join us in building the future of Namibia&rsquo;s digital economy."
       >
-        <Link href="/membership" className="btn btn-primary">
-          Become a Member
+        <Link href="/apply" className="btn btn-primary">
+          {applicationCopy.applyCta}
         </Link>
         <Link href="/membership#partners" className="btn btn-ghost">
           Partner With Us

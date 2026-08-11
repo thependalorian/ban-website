@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateApplicationPayload } from "@/lib/applications/validation";
+import { fieldKeyForApplicationError, validateApplicationPayload } from "@/lib/applications/validation";
+import { filterNationalities, NATIONALITIES } from "@/lib/applications/nationalities";
 
 const SIGNATURE =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -106,6 +107,27 @@ describe("validateApplicationPayload", () => {
       "identity",
     ]);
     expect("error" in unsigned).toBe(true);
+  });
+
+  it("maps validation messages to the field that should receive focus", () => {
+    expect(fieldKeyForApplicationError("Please draw your signature.")).toBe("signatureDataUrl");
+    expect(fieldKeyForApplicationError("Please enter a valid signature date.")).toBe("signedDate");
+    expect(fieldKeyForApplicationError("Please select at least one reason for joining BAN.")).toBe("whyJoinChoices");
+    expect(fieldKeyForApplicationError("Reason for joining is required.")).toBe("whyJoin");
+    expect(fieldKeyForApplicationError("Please select at least one way your organisation can contribute.")).toBe("contribute");
+    expect(fieldKeyForApplicationError("Please select at least one learning or gain option.")).toBe("learnGain");
+    expect(fieldKeyForApplicationError("Please select at least one participation option.")).toBe("participation");
+    expect(fieldKeyForApplicationError("Authorised representative first name is required.")).toBe("signatoryFirstName");
+    expect(fieldKeyForApplicationError("First name is required.")).toBe("contactFirstName");
+    expect(fieldKeyForApplicationError("You must accept the declaration to submit.")).toBe("declarationAccepted");
+    expect(fieldKeyForApplicationError("Please attach the required document(s): Identity.")).toBe("documents");
+    expect(fieldKeyForApplicationError("An unexpected failure occurred.")).toBeNull();
+  });
+
+  it("filters the Jotform nationality list without dropping Namibia from an empty query", () => {
+    expect(filterNationalities(NATIONALITIES, "")[0]?.code).toBe("Namibia");
+    expect(filterNationalities(NATIONALITIES, "nam").some((o) => o.code === "Namibia")).toBe(true);
+    expect(filterNationalities(NATIONALITIES, "zzzz").length).toBe(0);
   });
 
   it("rejects a missing drawn signature", () => {

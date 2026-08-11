@@ -113,6 +113,14 @@ export type Tier = {
   benefits: string[];
 };
 
+export type ApplicationPath = {
+  id: "associate" | "corporate";
+  href: string;
+  rates: { name: string; price: string; cadence: string; featured?: boolean }[];
+  categories?: string[];
+  benefits: string[];
+};
+
 export const tiers: Tier[] = [
   {
     id: "student",
@@ -161,6 +169,40 @@ export const tiers: Tier[] = [
       "Priority access to international collaboration opportunities",
       "Dedicated networking with regulators and industry leaders",
       "Company profile and thought-leadership features across our channels",
+      "Multiple staff seats for training programmes and events",
+    ],
+  },
+];
+
+/** Public apply paths — matches the BAN Jotforms (Associate + Corporate). */
+export const applicationPaths: ApplicationPath[] = [
+  {
+    id: "associate",
+    href: "/apply/associate",
+    rates: [
+      { name: "Student", price: "N$150", cadence: "per month" },
+      { name: "Individual", price: "N$300", cadence: "per month", featured: true },
+    ],
+    benefits: [
+      "Courses, workshops, and skills-development resources",
+      "Discounted or free entry to the annual Blockchain Summit and local events",
+      "Mentorship access through the incubation hub network",
+      "Networking with regulators, corporates, and international communities",
+      "Eligibility for student hackathons, competitions, and scholarships",
+      "A digital membership certificate and community badge",
+    ],
+  },
+  {
+    id: "corporate",
+    href: "/apply/corporate",
+    rates: [{ name: "", price: "N$1 000", cadence: "per month" }],
+    categories: ["Startup", "Enterprise", "Corporate Membership"],
+    benefits: [
+      "Branding and visibility as an official partner at the Summit and events",
+      "Access to a vetted pipeline of talent and incubated startups",
+      "Direct input into policy engagement and regulatory discussions",
+      "Opportunities to co-host workshops or sponsor initiatives",
+      "Priority access to international collaboration opportunities",
       "Multiple staff seats for training programmes and events",
     ],
   },

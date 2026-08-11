@@ -3,10 +3,10 @@ import { test, expect } from "@playwright/test";
 // Journey: prospective member goes from pricing to the review application.
 test("membership tier CTA opens the matching application form", async ({ page }) => {
   await page.goto("/membership");
-  await page.getByRole("link", { name: "Apply as Individual" }).click();
-  await expect(page).toHaveURL(/\/apply\/associate\?tier=individual/);
+  await page.getByRole("link", { name: "Apply as Associate" }).click();
+  await expect(page).toHaveURL(/\/apply\/associate/);
   await expect(page.getByRole("heading", { name: "Associate membership application" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Submit application" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Submit Application" })).toBeVisible();
 });
 
 test("signup without a tier keeps payment disabled", async ({ page }) => {

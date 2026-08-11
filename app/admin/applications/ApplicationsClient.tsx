@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { APPLICATION_STATUSES, APPLICATION_TYPES } from "@/lib/applications/catalog";
 import { statusLabel, typeLabel } from "@/lib/applications/display";
+import { applicationCopy } from "@/lib/copy/applications";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export type ApplicationListRow = {
   id: string;
@@ -29,6 +31,7 @@ const statusBadge: Record<string, string> = {
 export function ApplicationsClient({ initial }: { initial: ApplicationListRow[] }) {
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const copy = applicationCopy.admin;
 
   const rows = useMemo(
     () =>
@@ -47,9 +50,9 @@ export function ApplicationsClient({ initial }: { initial: ApplicationListRow[] 
           className="select select-bordered select-sm"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          aria-label="Filter by type"
+          aria-label={copy.filterType}
         >
-          <option value="all">All types</option>
+          <option value="all">{copy.allTypes}</option>
           {APPLICATION_TYPES.map((t) => (
             <option key={t.code} value={t.code}>
               {t.label}
@@ -60,9 +63,9 @@ export function ApplicationsClient({ initial }: { initial: ApplicationListRow[] 
           className="select select-bordered select-sm"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label="Filter by status"
+          aria-label={copy.filterStatus}
         >
-          <option value="all">All statuses</option>
+          <option value="all">{copy.allStatuses}</option>
           {APPLICATION_STATUSES.map((s) => (
             <option key={s.code} value={s.code}>
               {s.label}
@@ -70,43 +73,49 @@ export function ApplicationsClient({ initial }: { initial: ApplicationListRow[] 
           ))}
         </select>
       </div>
-      <div className="table-scroll overflow-x-auto rounded-box border border-base-300 bg-base-100">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Reference</th>
-              <th>Applicant</th>
-              <th>Type</th>
-              <th>Status</th>
-              <th>Submitted</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="font-mono text-sm">{r.reference}</td>
-                <td>
-                  <div className="font-medium">{r.name}</div>
-                  <div className="text-xs text-base-content/70">{r.email}</div>
-                </td>
-                <td>{typeLabel(r.typeCode)}</td>
-                <td>
-                  <span className={`badge badge-sm ${statusBadge[r.statusCode] ?? "badge-ghost"}`}>
-                    {statusLabel(r.statusCode)}
-                  </span>
-                </td>
-                <td className="whitespace-nowrap text-sm">{r.createdAt.slice(0, 10)}</td>
-                <td>
-                  <Link href={`/admin/applications/${r.id}`} className="btn btn-ghost btn-xs">
-                    Open
-                  </Link>
-                </td>
+      {initial.length === 0 ? (
+        <EmptyState icon="file" title={copy.emptyTitle} description={copy.emptyDescription} />
+      ) : rows.length === 0 ? (
+        <EmptyState icon="file" title={copy.emptyFilterTitle} description={copy.emptyFilterDescription} />
+      ) : (
+        <div className="table-scroll overflow-x-auto rounded-box border border-base-300 bg-base-100">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>{copy.reference}</th>
+                <th>{copy.applicant}</th>
+                <th>{copy.type}</th>
+                <th>{copy.status}</th>
+                <th>{copy.submitted}</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td className="font-mono text-sm">{r.reference}</td>
+                  <td>
+                    <div className="font-medium">{r.name}</div>
+                    <div className="text-xs text-base-content/70">{r.email}</div>
+                  </td>
+                  <td>{typeLabel(r.typeCode)}</td>
+                  <td>
+                    <span className={`badge badge-sm ${statusBadge[r.statusCode] ?? "badge-ghost"}`}>
+                      {statusLabel(r.statusCode)}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap text-sm">{r.createdAt.slice(0, 10)}</td>
+                  <td>
+                    <Link href={`/admin/applications/${r.id}`} className="btn btn-ghost btn-xs">
+                      {copy.open}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

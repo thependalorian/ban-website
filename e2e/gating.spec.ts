@@ -30,6 +30,18 @@ test("write APIs reject unauthenticated requests", async ({ request }) => {
   expect([401, 403]).toContain(account.status());
 });
 
+test("signup without an approved application is refused", async ({ request }) => {
+  const res = await request.post("/api/signup", {
+    data: {
+      tier: { id: "individual" },
+      fullName: "No Application",
+      email: `no-app-${Date.now()}@example.com`,
+      password: "longenough123",
+    },
+  });
+  expect(res.status()).toBe(403);
+});
+
 // Journey guardrail: signup is server-authoritative — bad payloads never persist.
 test("signup API rejects invalid payloads", async ({ request }) => {
   // Unknown tier id (blocks client-side price manipulation via fake tiers).

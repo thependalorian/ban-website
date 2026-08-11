@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { crmActivity } from "@/db/schema";
 import { getSessionUser, isAdmin } from "@/lib/authz";
 import { getApplicationById, listActivities } from "@/lib/applications/queries";
-import { ACTIVITY_KINDS } from "@/lib/applications/catalog";
+import { loadApplicationCatalog } from "@/lib/applications/typeCatalog";
 import { BAN_ORG_ID } from "@/lib/applications/tenant";
 import { logger } from "@/lib/logger";
 
@@ -27,7 +27,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const body = (await request.json()) as { typeCode?: string; body?: string };
     const typeCode = String(body.typeCode ?? "note");
     const text = String(body.body ?? "").trim();
-    if (!ACTIVITY_KINDS.some((k) => k.code === typeCode)) {
+    const catalog = await loadApplicationCatalog();
+    if (!catalog.activityKinds.some((k) => k.code === typeCode)) {
       return NextResponse.json({ error: "Unknown activity type." }, { status: 400 });
     }
     if (text.length < 2 || text.length > 4000) {

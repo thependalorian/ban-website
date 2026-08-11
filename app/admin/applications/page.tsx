@@ -1,7 +1,7 @@
 import { PageHero } from "@/components/blocks";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/Icon";
 import { listApplications } from "@/lib/applications/queries";
+import { applicationCopy } from "@/lib/copy/applications";
 import { logger } from "@/lib/logger";
 import { ApplicationsClient } from "./ApplicationsClient";
 
@@ -17,32 +17,24 @@ export default async function AdminApplicationsPage() {
 
   return (
     <div>
-      <PageHero title="Membership applications" lead="Review Corporate and Associate applications, documents, and status." />
+      <PageHero title={applicationCopy.admin.title} lead={applicationCopy.admin.lead} />
       <div className="p-8">
         <div className="mb-4 flex justify-end">
           <a href="/api/admin/export?entity=applications" className="btn btn-outline btn-sm" download>
-            <Icon name="download" size={16} /> Export CSV
+            <Icon name="download" size={16} /> {applicationCopy.admin.exportCsv}
           </a>
         </div>
-        {rows.length > 0 ? (
-          <ApplicationsClient
-            initial={rows.map((r) => ({
-              id: r.id,
-              reference: r.reference,
-              typeCode: r.typeCode,
-              statusCode: r.statusCode,
-              name: r.legalName || `${r.contactFirstName} ${r.contactLastName}`,
-              email: r.contactEmail,
-              createdAt: new Date(r.createdAt).toISOString(),
-            }))}
-          />
-        ) : (
-          <EmptyState
-            icon="file"
-            title="No applications yet"
-            description="Corporate and Associate applications submitted on the public site will appear here."
-          />
-        )}
+        <ApplicationsClient
+          initial={rows.map((r) => ({
+            id: r.id,
+            reference: r.reference,
+            typeCode: r.typeCode,
+            statusCode: r.statusCode,
+            name: r.legalName || `${r.contactFirstName} ${r.contactLastName}`,
+            email: r.contactEmail,
+            createdAt: new Date(r.createdAt).toISOString(),
+          }))}
+        />
       </div>
     </div>
   );

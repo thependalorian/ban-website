@@ -247,3 +247,9 @@ export const NATIONALITIES: { code: string; label: string }[] = [
   "Zambia",
   "Zimbabwe",
 ].map((label) => ({ code: label, label }));
+
+export function filterNationalities<T extends { label: string }>(options: readonly T[], query: string): T[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [...options];
+  return options.filter((option) => option.label.toLowerCase().includes(needle));
+}

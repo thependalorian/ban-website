@@ -4,6 +4,7 @@ import { Icon } from "./Icon";
 import { NewsletterSignup } from "./NewsletterSignup";
 import { footerNav } from "@/lib/site";
 import { getSiteSettings } from "@/lib/siteSettings";
+import { chromeCopy } from "@/lib/copy/chrome";
 
 export async function Footer() {
   const settings = await getSiteSettings();
@@ -13,16 +14,13 @@ export async function Footer() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(3,1fr)]">
           <div className="max-w-xs">
             <Logo />
-            <p className="mt-4 text-sm leading-relaxed text-base-content/70">
-              The national voice for blockchain in Namibia. Advancing responsible adoption through
-              education, policy, and ecosystem building.
-            </p>
+            <p className="mt-4 text-sm leading-relaxed text-base-content/70">{chromeCopy.footer.blurb}</p>
             <div className="mt-5 flex items-center gap-2 text-base-content/60">
               <Link
                 href={settings.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="LinkedIn"
+                aria-label={chromeCopy.footer.linkedin}
                 className="btn btn-ghost btn-square btn-sm"
               >
                 <Icon name="linkedin" size={20} />
@@ -31,7 +29,7 @@ export async function Footer() {
                 href={settings.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Facebook"
+                aria-label={chromeCopy.footer.facebook}
                 className="btn btn-ghost btn-square btn-sm"
               >
                 <Icon name="facebook" size={20} />
@@ -40,7 +38,7 @@ export async function Footer() {
                 href={settings.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Instagram"
+                aria-label={chromeCopy.footer.instagram}
                 className="btn btn-ghost btn-square btn-sm"
               >
                 <Icon name="instagram" size={20} />
@@ -72,17 +70,12 @@ export async function Footer() {
         </div>
 
         <div className="mt-10 border-t border-base-300 pt-6">
-          <p className="text-xs leading-relaxed text-base-content/70">
-            Content on this website is provided for general information and educational purposes only
-            and does not constitute financial, investment, legal, or tax advice. The Blockchain
-            Association of Namibia is a non-profit membership body and is not a licensed virtual asset
-            service provider.
-          </p>
+          <p className="text-xs leading-relaxed text-base-content/70">{chromeCopy.footer.disclaimer}</p>
           <div className="mt-4 flex flex-col justify-between gap-2 text-xs text-base-content/70 sm:flex-row">
             <span>
               &copy; {new Date().getFullYear()} {settings.name}. {settings.location}.
             </span>
-            <span>Non-profit association. Registration details to follow.</span>
+            <span>{chromeCopy.footer.registrationNote}</span>
           </div>
         </div>
       </div>

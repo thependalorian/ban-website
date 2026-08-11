@@ -4,7 +4,6 @@ export const APPLICATION_TYPE_CODES = ["corporate", "associate"] as const;
 export type ApplicationTypeCode = (typeof APPLICATION_TYPE_CODES)[number];
 
 export const APPLICATION_STATUS_CODES = [
-  "draft",
   "submitted",
   "under_review",
   "more_info",
@@ -18,8 +17,9 @@ export type ApplicationStatusCode = (typeof APPLICATION_STATUS_CODES)[number];
 
 export const CRM_ACTIVITY_CODES = [
   "note",
-  "email_logged",
-  "call_logged",
+  "call",
+  "email",
+  "review",
   "status_change",
   "document_request",
 ] as const;
@@ -231,7 +231,6 @@ export const APPLICATION_TYPES: CatalogOption[] = [
 ];
 
 export const APPLICATION_STATUSES: CatalogOption[] = [
-  { code: "draft", label: "Draft" },
   { code: "submitted", label: "Submitted" },
   { code: "under_review", label: "Under review" },
   { code: "more_info", label: "More information requested" },
@@ -244,8 +243,9 @@ export const APPLICATION_STATUSES: CatalogOption[] = [
 
 export const ACTIVITY_KINDS: CatalogOption[] = [
   { code: "note", label: "Note" },
-  { code: "email_logged", label: "Email logged" },
-  { code: "call_logged", label: "Call logged" },
+  { code: "call", label: "Call" },
+  { code: "email", label: "Email" },
+  { code: "review", label: "Review" },
   { code: "status_change", label: "Status change" },
   { code: "document_request", label: "Document request" },
 ];

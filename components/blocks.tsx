@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Reveal } from "./Reveal";
+import { CoverImage } from "./CoverImage";
 import { heroImages } from "@/lib/heroImages";
 
 export function Container({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -58,24 +59,20 @@ export function PageHero({
   lead,
   children,
   backgroundImage,
+  priority = true,
 }: {
   title: string;
   lead?: string;
   children?: ReactNode;
   /** Optional remote image URL rendered under a strong dark brand scrim (forces light text). */
   backgroundImage?: string;
+  priority?: boolean;
 }) {
   // Every hero has a suitable background image; brand default when none is passed.
   const bg = backgroundImage ?? heroImages.default;
   return (
-    <section
-      className="relative overflow-hidden border-b border-base-200 text-neutral-content"
-      style={{
-        backgroundImage: `url(${bg})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      }}
-    >
+    <section className="relative overflow-hidden border-b border-base-200 text-neutral-content">
+      <CoverImage src={bg} priority={priority} />
       <div
         aria-hidden="true"
         className="absolute inset-0"
@@ -111,18 +108,8 @@ export function FeatureBand({
   backgroundImage?: string;
 }) {
   return (
-    <section
-      className="relative overflow-hidden bg-neutral text-neutral-content"
-      style={
-        backgroundImage
-          ? {
-              backgroundImage: `url(${backgroundImage})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }
-          : undefined
-      }
-    >
+    <section className="relative overflow-hidden bg-neutral text-neutral-content">
+      {backgroundImage ? <CoverImage src={backgroundImage} /> : null}
       {backgroundImage && (
         <div
           aria-hidden="true"

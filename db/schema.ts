@@ -199,6 +199,7 @@ export const application = pgTable(
     declarationAccepted: boolean("declaration_accepted").notNull().default(false),
     signedName: text("signed_name"),
     signedAt: timestamp("signed_at", { withTimezone: true }),
+    partyId: uuid("party_id"),
     profileId: uuid("profile_id"),
     membershipId: uuid("membership_id"),
     proposedAmount: numeric("proposed_amount", { precision: 15, scale: 2 }),
@@ -221,6 +222,9 @@ export const application = pgTable(
       .where(sql`${t.deletedAt} is null`),
     index("application_org_email_alive")
       .on(t.orgId, t.contactEmail)
+      .where(sql`${t.deletedAt} is null`),
+    index("application_org_party_alive")
+      .on(t.orgId, t.partyId)
       .where(sql`${t.deletedAt} is null`),
   ],
 );
@@ -254,6 +258,106 @@ export const applicationDocument = pgTable(
   (t) => [
     index("application_document_org_app_alive")
       .on(t.orgId, t.applicationId)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);
+
+export const organization = pgTable(
+  "organization",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().default(BAN_ORG_ID),
+    legalName: text("legal_name").notNull(),
+    statusCode: text("status_code").notNull().default("active"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("organization_org_alive")
+      .on(t.orgId)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);
+
+export const party = pgTable(
+  "party",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().default(BAN_ORG_ID),
+    kindCode: text("kind_code").notNull(),
+    statusCode: text("status_code").notNull().default("active"),
+    displayName: text("display_name").notNull(),
+    email: text("email"),
+    phone: text("phone"),
+    profileId: uuid("profile_id"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("party_org_email_alive")
+      .on(t.orgId, t.email)
+      .where(sql`${t.deletedAt} is null`),
+    index("party_org_kind_alive")
+      .on(t.orgId, t.kindCode)
+      .where(sql`${t.deletedAt} is null`),
+    index("party_org_profile_alive")
+      .on(t.orgId, t.profileId)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);
+
+export const partyParty = pgTable(
+  "party_party",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().default(BAN_ORG_ID),
+    fromPartyId: uuid("from_party_id").notNull(),
+    toPartyId: uuid("to_party_id").notNull(),
+    relCode: text("rel_code").notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("party_party_org_from_alive")
+      .on(t.orgId, t.fromPartyId, t.relCode)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);
+
+export const membershipStatusLog = pgTable(
+  "membership_status_log",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().default(BAN_ORG_ID),
+    membershipId: uuid("membership_id").notNull(),
+    fromStatusCode: text("from_status_code"),
+    toStatusCode: text("to_status_code").notNull(),
+    note: text("note"),
+    actorId: uuid("actor_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("membership_status_log_org_membership").on(t.orgId, t.membershipId, t.createdAt)],
+);
+
+export const generatedDocument = pgTable(
+  "generated_document",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().default(BAN_ORG_ID),
+    typeCode: text("type_code").notNull(),
+    applicationId: uuid("application_id"),
+    membershipId: uuid("membership_id"),
+    partyId: uuid("party_id"),
+    mediaId: uuid("media_id").notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("generated_document_org_app_alive")
+      .on(t.orgId, t.applicationId, t.typeCode)
+      .where(sql`${t.deletedAt} is null`),
+    index("generated_document_org_membership_alive")
+      .on(t.orgId, t.membershipId, t.typeCode)
       .where(sql`${t.deletedAt} is null`),
   ],
 );

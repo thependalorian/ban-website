@@ -29,6 +29,10 @@ export function statusLabel(code: string): string {
 }
 
 export function documentLabel(code: string, typeCode?: string): string {
+  if (code === "signature") return "Signature";
+  if (code === "application_pack") return "Application pack";
+  if (code === "certificate") return "Membership certificate";
+  if (code === "receipt") return "Payment receipt";
   if (typeCode === "corporate" || typeCode === "associate") {
     if (code === "identity" || code === "additional") {
       return documentLabelForType(typeCode, code);

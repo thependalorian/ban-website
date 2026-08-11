@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
-import { createElement } from "react";
-import { renderToStream } from "@react-pdf/renderer";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { memberships, profiles } from "@/db/schema";
+import { memberships, media, profiles } from "@/db/schema";
 import { getSessionUser } from "@/lib/authz";
-import { CertificateTemplate } from "@/components/portal/CertificateTemplate";
+import { ensureCertificate } from "@/lib/applications/generatedDocs";
 import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
@@ -26,23 +24,27 @@ export async function GET() {
   if (!user || !membership) return new NextResponse("Membership not found", { status: 404 });
   if (membership.status !== "active") return new NextResponse("Membership not active", { status: 403 });
 
-  const joinDate = new Date(membership.createdAt).toLocaleDateString("en-US", {
+  const joinDate = new Date(membership.startedAt ?? membership.createdAt).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
   });
 
   try {
-    const element = createElement(CertificateTemplate, {
+    const stored = await ensureCertificate({
+      membershipId: membership.id,
       userName: user.fullName,
       tier: membership.tier,
       joinDate,
-    }) as unknown as Parameters<typeof renderToStream>[0];
-    const stream = await renderToStream(element);
+    });
+    const [file] = await db.select().from(media).where(eq(media.id, stored.mediaId)).limit(1);
+    if (!file?.url) return new NextResponse("Certificate missing", { status: 500 });
+    const pdf = await fetch(file.url);
+    if (!pdf.ok) return new NextResponse("Could not read stored certificate", { status: 502 });
     const headers = new Headers();
     headers.set("Content-Type", "application/pdf");
     headers.set("Content-Disposition", 'attachment; filename="BAN-Certificate.pdf"');
-    return new Response(stream as unknown as BodyInit, { headers });
+    return new Response(pdf.body, { headers });
   } catch (error) {
     logger.error("portal.certificate.error", { error: String(error) });
     return new NextResponse("Failed to generate PDF", { status: 500 });

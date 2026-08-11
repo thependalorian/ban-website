@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, count, desc, eq, gte, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, sum } from "drizzle-orm";
 import { PageHero } from "@/components/blocks";
 import { BentoCard } from "@/components/BentoCard";
 import { Icon } from "@/components/Icon";
@@ -32,7 +32,12 @@ export default async function AdminOverviewPage() {
     db
       .select({ n: count() })
       .from(application)
-      .where(eq(application.statusCode, "submitted")),
+      .where(
+        and(
+          inArray(application.statusCode, ["submitted", "under_review", "more_info"]),
+          isNull(application.deletedAt),
+        ),
+      ),
   ]);
 
   return (

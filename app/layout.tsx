@@ -3,6 +3,7 @@ import { Montserrat, IBM_Plex_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import { ConditionalHeader } from "@/components/ConditionalHeader";
+import { ConditionalFooter } from "@/components/ConditionalFooter";
 import { Footer } from "@/components/Footer";
 import { site } from "@/lib/site";
 
@@ -62,7 +63,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <ConditionalHeader />
         <main id="main">{children}</main>
-        <Footer />
+        <ConditionalFooter>
+          <Footer />
+        </ConditionalFooter>
         <Analytics />
       </body>
     </html>

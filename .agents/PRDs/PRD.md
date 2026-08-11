@@ -75,6 +75,18 @@
 - Supporting documents upload to Vercel Blob as `visibility=admin` and are served only through the gated media proxy.
 - Existing `/signup` remains the **post-approval payment** path (Adumo). Marketing CTAs now point at `/apply`.
 
+**Since v1.6.1 — frontend audit close-out:**
+- Application form maps API and client errors onto named fields (including checkbox groups and signature) and focuses the first failing control. Signature can be typed or drawn. Supporting documents sit after the declaration.
+- `/signup` tier picker is a real radio group. Marketing footer is hidden on `/admin` and `/portal`. Reveal no longer starts at `opacity: 0`.
+- Applications inbox shows empty and filtered-empty states. Apply, header, footer, login, and signup copy live in `lib/copy/`. Nationality is a searchable combobox over the Jotform list. Hero and feature-band images use `next/image` instead of CSS Unsplash backgrounds.
+
+**Since v1.7 — signup gate, live catalog, party spine:**
+- `POST /api/signup` is post-approval only. It requires an `approved`/`fee_due` application for that email, or a pending membership created by convert. Ungated pay-first signup returns 403. Payment attaches to the converted membership when one exists.
+- Runtime catalogs read `type_definition` (cached per request) with a seed-aligned TypeScript fallback. Unused `draft` status removed. Activity codes aligned to `note` / `call` / `email` / `review` / `status_change` / `document_request`. Jotform option lists (persona, industry, nationality, why-join, …) are INSERTs in `type_definition`.
+- Additive party spine: `organization` (BAN row = `BAN_ORG_ID`), `party`, `party_party` (`signatory_of`), `application.party_id`, `membership_status_log`. Submit creates/reuses a party by email. Convert uses client UUIDs and links `party.profile_id`. No `crm_contacts` table.
+- Generated documents persist to Blob + `generated_document` (`application_pack`, `certificate`, `receipt`). Signature raster is stored as `application_document` / media, not a data-URL in `answers`.
+- `/admin/members/[id]` is the member 360 (party, applications, memberships, payments, documents, activity). Overview “Applications to review” counts `submitted` + `under_review` + `more_info`.
+
 ---
 
 ## 1. Executive Summary
@@ -308,7 +320,7 @@ ADMIN (dashboard layout, role=admin)
 | **pill buttons (default)** | all CTAs (Guide §9.3) |
 
 ### 6A.5 Key navigation flows (click-paths)
-- **Join:** Home/Membership → choose tier → `/signup` → checkout (PSP) → confirmation → `/portal` (certificate ready).
+- **Join:** Home/Membership → Associate or Corporate application (`/apply`) → staff review → `/signup` payment after approval → `/portal`.
 - **Member return:** `/login` → `/portal` → Certificate / Resource (gated) / Directory.
 - **Partner:** `/partners` → inquiry form → thank-you → lead lands in `/admin/leads`.
 - **Staff publish:** `/login` → `/admin/content` → new event/news (+ pick media from `/admin/media`) → live.
@@ -321,7 +333,7 @@ ADMIN (dashboard layout, role=admin)
 - **Home:** hero with value prop + primary CTAs (Become a Member / Partner With Us), What We Do pillars, membership teaser, upcoming events, partner logos, newsletter signup.
 - **About:** mission, vision, core values, leadership/board, legal status, founding story. *(Needs client input — see Risks.)*
 - **What We Do:** the 6 pillars, each with a dedicated section/anchor.
-- **Membership:** 3-tier comparison table, benefits, FAQ, join CTA per tier.
+- **Membership:** Associate (Student N$150 / Individual N$300) and Corporate (Startup / Enterprise / Corporate Membership, N$1 000) apply paths, benefits, FAQ, apply CTAs. Fees are due only after approval.
 - **Events:** upcoming/past list; each event has detail + register/RSVP; a dedicated **Blockchain Summit** landing page.
 - **News/Blog:** article list + detail, categories, share.
 - **Incubation Hub:** program overview + application form (info-stage; cohort management in a later phase).
@@ -510,9 +522,14 @@ news          (id, slug, title, body, cover_media_id, author, published_at, publ
 resources     (id, title, media_id, min_tier, published)
 leads         (id, type[partner|contact|incubation], name, email, message, status, created_at)
 type_definition (id, org_id, domain, code, label, sort_order, meta, deleted_at)
-application   (id, org_id, reference, type_code, status_code, contact_*, legal_name, answers jsonb, proposed_amount numeric(15,2), currency_code, deleted_at)
+organization  (id = BAN_ORG_ID, org_id, legal_name, status_code, deleted_at)
+party         (id, org_id, kind_code, status_code, display_name, email, phone, profile_id, deleted_at)
+party_party   (from_party_id, to_party_id, rel_code e.g. signatory_of)
+application   (id, org_id, reference, type_code, status_code, party_id, contact_*, legal_name, answers jsonb, proposed_amount numeric(15,2), currency_code, deleted_at)
 application_status_log (immutable; from/to status, note, actor_id)
 application_document (application_id, media_id, type_code)
+generated_document (type_code application_pack|certificate|receipt, application_id, membership_id, party_id, media_id)
+membership_status_log (immutable; membership_id, from/to status, note, actor_id)
 crm_activity  (application_id, type_code, body, actor_id) — immutable notes
 media         (id, bucket, object_key, kind, owner_id, uploaded_by, mime, size_bytes,
                width, height, alt_text, visibility[public|member|tier|owner|admin],

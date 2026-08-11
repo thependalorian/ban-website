@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 import { Icon } from "./Icon";
 import { primaryNav } from "@/lib/site";
+import { chromeCopy } from "@/lib/copy/chrome";
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -17,7 +18,7 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Logo />
 
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-0.5 lg:flex" aria-label={chromeCopy.header.primaryNav}>
           {primaryNav.map((item) => (
             <Link
               key={item.href}
@@ -33,17 +34,17 @@ export function Header() {
 
         <div className="hidden items-center gap-2 lg:flex">
           <Link href="/login" className="btn btn-ghost btn-sm">
-            Member Login
+            {chromeCopy.header.login}
           </Link>
-          <Link href="/membership" className="btn btn-primary btn-sm">
-            Become a Member
+          <Link href="/apply" className="btn btn-primary btn-sm">
+            {chromeCopy.header.apply}
           </Link>
         </div>
 
         <button
           type="button"
           className="btn btn-ghost btn-square lg:hidden"
-          aria-label="Toggle menu"
+          aria-label={chromeCopy.header.toggleMenu}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
@@ -53,7 +54,7 @@ export function Header() {
 
       {open && (
         <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-base-200 bg-base-100 lg:hidden">
-          <nav className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4" aria-label="Mobile">
+          <nav className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4" aria-label={chromeCopy.header.mobileNav}>
             {primaryNav.map((item) => (
               <Link
                 key={item.href}
@@ -66,10 +67,10 @@ export function Header() {
             ))}
             <div className="mt-2 flex flex-col gap-2">
               <Link href="/login" onClick={() => setOpen(false)} className="btn btn-ghost">
-                Member Login
+                {chromeCopy.header.login}
               </Link>
-              <Link href="/membership" onClick={() => setOpen(false)} className="btn btn-primary">
-                Become a Member
+              <Link href="/apply" onClick={() => setOpen(false)} className="btn btn-primary">
+                {chromeCopy.header.apply}
               </Link>
             </div>
           </nav>

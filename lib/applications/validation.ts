@@ -1,22 +1,5 @@
-import {
-  CONTRIBUTE_OPTIONS,
-  CORPORATE_WHY_JOIN,
-  DOCUMENT_KINDS,
-  EMPLOYEE_BANDS,
-  ENTITY_TYPES,
-  GEOGRAPHIC_REACH,
-  INDUSTRIES,
-  LEARN_GAIN_OPTIONS,
-  MEMBERSHIP_CATEGORIES,
-  NATIONALITIES,
-  PARTICIPATION_OPTIONS,
-  PERSONA_OPTIONS,
-  YES_NO_EXPLORING,
-  proposedAmountFor,
-  requiredDocumentKinds,
-  type ApplicationTypeCode,
-  type DocumentKindCode,
-} from "./catalog";
+import { DOCUMENT_KINDS, proposedAmountFor, requiredDocumentKinds, type ApplicationTypeCode, type DocumentKindCode } from "./catalog";
+import { FALLBACK_CATALOG, type ApplicationCatalog } from "./catalogShape";
 import type { ApplicationPayload, AssociateAnswers, CorporateAnswers } from "./types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -84,6 +67,7 @@ export type ValidatedApplication = Omit<ApplicationPayload, "signedAt"> & {
 export function validateApplicationPayload(
   raw: Record<string, unknown>,
   uploadedKinds: DocumentKindCode[],
+  catalog: ApplicationCatalog = FALLBACK_CATALOG,
 ): { error: string } | { value: ValidatedApplication } {
   const typeCode = trim(raw.typeCode);
   if (!isApplicationType(typeCode)) {
@@ -115,7 +99,9 @@ export function validateApplicationPayload(
       : {};
 
   const answersResult =
-    typeCode === "corporate" ? validateCorporateAnswers(answersRaw) : validateAssociateAnswers(answersRaw);
+    typeCode === "corporate"
+      ? validateCorporateAnswers(answersRaw, catalog)
+      : validateAssociateAnswers(answersRaw, catalog);
   if ("error" in answersResult) return answersResult;
 
   let legalName = trim(raw.legalName);
@@ -178,11 +164,11 @@ export function validateApplicationPayload(
   };
 }
 
-function validateSharedInvolvement(raw: Record<string, unknown>): string | null {
+function validateSharedInvolvement(raw: Record<string, unknown>, catalog: ApplicationCatalog): string | null {
   const blockchainInvolved = trim(raw.blockchainInvolved);
   const blockchainExplain = trim(raw.blockchainExplain);
   return (
-    inSet(blockchainInvolved, codes(YES_NO_EXPLORING), "blockchain involvement answer") ??
+    inSet(blockchainInvolved, codes(catalog.yesNoExploring), "blockchain involvement answer") ??
     (blockchainInvolved === "Yes"
       ? lengthBetween(blockchainExplain, 4, 1500, "Blockchain involvement details")
       : optionalLength(blockchainExplain, 1500, "Blockchain involvement details"))
@@ -191,6 +177,7 @@ function validateSharedInvolvement(raw: Record<string, unknown>): string | null 
 
 function validateCorporateAnswers(
   raw: Record<string, unknown>,
+  catalog: ApplicationCatalog,
 ): { error: string } | { answers: CorporateAnswers } {
   const yearEstablished = trim(raw.yearEstablished);
   const businessAddress = trim(raw.businessAddress);
@@ -216,20 +203,20 @@ function validateCorporateAnswers(
 
   const year = Number(yearEstablished);
   const thisYear = new Date().getFullYear();
-  const whyJoinSet = codes(CORPORATE_WHY_JOIN);
-  const contributeSet = codes(CONTRIBUTE_OPTIONS);
+  const whyJoinSet = codes(catalog.corporateWhyJoin);
+  const contributeSet = codes(catalog.contribute);
 
   const errors = [
     !yearEstablished || year < 1800 || year > thisYear ? "Please enter a valid year established." : null,
     lengthBetween(businessAddress, 8, 400, "Business address"),
     optionalLength(website, 300, "Website"),
-    inSet(entityType, codes(ENTITY_TYPES), "type of entity"),
-    inSet(industry, codes(INDUSTRIES), "industry"),
-    inSet(membershipCategory, codes(MEMBERSHIP_CATEGORIES), "membership category"),
+    inSet(entityType, codes(catalog.entityTypes), "type of entity"),
+    inSet(industry, codes(catalog.industries), "industry"),
+    inSet(membershipCategory, codes(catalog.membershipCategories), "membership category"),
     lengthBetween(organisationDescription, 20, 2000, "Organisation description"),
-    inSet(employeeCount, codes(EMPLOYEE_BANDS), "number of employees"),
-    inSet(geographicReach, codes(GEOGRAPHIC_REACH), "geographic reach"),
-    validateSharedInvolvement(raw),
+    inSet(employeeCount, codes(catalog.employeeBands), "number of employees"),
+    inSet(geographicReach, codes(catalog.geographicReach), "geographic reach"),
+    validateSharedInvolvement(raw, catalog),
     optionalLength(licences, 1500, "Licence details"),
     whyJoinChoices.length === 0 ? "Please select at least one reason for joining BAN." : null,
     whyJoinChoices.some((c) => !whyJoinSet.has(c)) ? "Please choose valid reasons for joining." : null,
@@ -275,6 +262,7 @@ function validateCorporateAnswers(
 
 function validateAssociateAnswers(
   raw: Record<string, unknown>,
+  catalog: ApplicationCatalog,
 ): { error: string } | { answers: AssociateAnswers } {
   const idNumber = trim(raw.idNumber);
   const residentialAddress = trim(raw.residentialAddress);
@@ -293,18 +281,18 @@ function validateAssociateAnswers(
   const blockchainExplain = trim(raw.blockchainExplain);
   const signatureDataUrl = trim(raw.signatureDataUrl);
   const signedDate = trim(raw.signedDate);
-  const learnGainSet = codes(LEARN_GAIN_OPTIONS);
-  const participationSet = codes(PARTICIPATION_OPTIONS);
+  const learnGainSet = codes(catalog.learnGain);
+  const participationSet = codes(catalog.participation);
 
   const errors = [
     lengthBetween(idNumber, 4, 40, "ID or passport number"),
     lengthBetween(residentialAddress, 8, 400, "Residential address"),
     optionalLength(academicQualification, 200, "Academic qualification"),
     lengthBetween(occupation, 2, 160, "Occupation"),
-    inSet(nationality, codes(NATIONALITIES), "nationality"),
-    inSet(persona, codes(PERSONA_OPTIONS), "description of yourself"),
+    inSet(nationality, codes(catalog.nationalities), "nationality"),
+    inSet(persona, codes(catalog.personas), "description of yourself"),
     optionalLength(employer, 200, "Organisation or employer"),
-    inSet(industry, codes(INDUSTRIES), "industry"),
+    inSet(industry, codes(catalog.industries), "industry"),
     lengthBetween(whyJoin, 10, 1500, "Reason for joining"),
     learnGain.length === 0 ? "Please select at least one learning or gain option." : null,
     learnGain.some((c) => !learnGainSet.has(c)) ? "Please choose valid learning options." : null,
@@ -312,7 +300,7 @@ function validateAssociateAnswers(
     participation.length === 0 ? "Please select at least one participation option." : null,
     participation.some((c) => !participationSet.has(c)) ? "Please choose valid participation options." : null,
     participation.includes("other") ? lengthBetween(participationOther, 4, 400, "Other participation") : optionalLength(participationOther, 400, "Other participation"),
-    validateSharedInvolvement(raw),
+    validateSharedInvolvement(raw, catalog),
     validateSignature(signatureDataUrl),
     parseSignedDate(signedDate) ? null : "Please enter a valid signature date.",
   ];
@@ -340,6 +328,54 @@ function validateAssociateAnswers(
       signedDate,
     },
   };
+}
+
+const ERROR_FIELD_RULES: { pattern: RegExp; field: string }[] = [
+  { pattern: /authorised representative first/i, field: "signatoryFirstName" },
+  { pattern: /authorised representative last/i, field: "signatoryLastName" },
+  { pattern: /authorised representative position/i, field: "signatoryPosition" },
+  { pattern: /first name/i, field: "contactFirstName" },
+  { pattern: /last name/i, field: "contactLastName" },
+  { pattern: /email/i, field: "contactEmail" },
+  { pattern: /phone/i, field: "contactPhone" },
+  { pattern: /^position/i, field: "contactPosition" },
+  { pattern: /legal name/i, field: "legalName" },
+  { pattern: /registration/i, field: "registrationNumber" },
+  { pattern: /year established/i, field: "yearEstablished" },
+  { pattern: /business address/i, field: "businessAddress" },
+  { pattern: /type of entity/i, field: "entityType" },
+  { pattern: /industry/i, field: "industry" },
+  { pattern: /membership category/i, field: "membershipCategory" },
+  { pattern: /organisation description/i, field: "organisationDescription" },
+  { pattern: /employees/i, field: "employeeCount" },
+  { pattern: /geographic/i, field: "geographicReach" },
+  { pattern: /blockchain involvement details/i, field: "blockchainExplain" },
+  { pattern: /blockchain involvement/i, field: "blockchainInvolved" },
+  { pattern: /reason for joining BAN|reasons for joining/i, field: "whyJoinChoices" },
+  { pattern: /reason for joining/i, field: "whyJoin" },
+  { pattern: /other reason/i, field: "whyJoinOther" },
+  { pattern: /other contribution/i, field: "contributeOther" },
+  { pattern: /contribut/i, field: "contribute" },
+  { pattern: /other learning/i, field: "learnGainOther" },
+  { pattern: /learning or gain|learning option/i, field: "learnGain" },
+  { pattern: /other participation/i, field: "participationOther" },
+  { pattern: /participation/i, field: "participation" },
+  { pattern: /signature date/i, field: "signedDate" },
+  { pattern: /signature/i, field: "signatureDataUrl" },
+  { pattern: /id or passport/i, field: "idNumber" },
+  { pattern: /residential/i, field: "residentialAddress" },
+  { pattern: /occupation/i, field: "occupation" },
+  { pattern: /nationality/i, field: "nationality" },
+  { pattern: /description of yourself/i, field: "persona" },
+  { pattern: /document/i, field: "documents" },
+  { pattern: /declaration/i, field: "declarationAccepted" },
+];
+
+export function fieldKeyForApplicationError(error: string): string | null {
+  for (const rule of ERROR_FIELD_RULES) {
+    if (rule.pattern.test(error)) return rule.field;
+  }
+  return null;
 }
 
 export function parsePayloadJson(value: unknown): Record<string, unknown> | null {

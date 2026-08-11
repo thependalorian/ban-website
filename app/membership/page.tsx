@@ -5,12 +5,13 @@ import { Reveal } from "@/components/Reveal";
 import { Icon } from "@/components/Icon";
 import { Faq } from "@/components/ui/Faq";
 import { PartnerWall } from "@/components/PartnerWall";
-import { tiers } from "@/lib/content";
+import { applicationCopy } from "@/lib/copy/applications";
+import { MembershipPathCards } from "@/components/features/applications/MembershipPathCards";
 
 export const metadata: Metadata = {
   title: "Membership",
   description:
-    "Student, Individual, and Corporate membership tiers for the Blockchain Association of Namibia. Join a national community shaping the future of blockchain in Namibia.",
+    "Apply for Associate or Corporate membership of the Blockchain Association of Namibia. Applications are reviewed before fees are due.",
 };
 
 const groups = [
@@ -45,7 +46,7 @@ const partnerReasons = [
 const faqs = [
   {
     q: "How is my membership paid?",
-    a: "Membership is paid in Namibian Dollars through a licensed local payment provider. You receive a receipt and a digital membership certificate once your first payment is confirmed. Online payment is being set up; in the meantime our team can arrange your membership directly.",
+    a: "First submit an Associate or Corporate application. After BAN approves it, the membership fee is payable in Namibian Dollars through a licensed local payment provider. You receive a receipt and a digital membership certificate once that payment is confirmed.",
   },
   {
     q: "Is this an investment or a virtual asset purchase?",
@@ -70,62 +71,21 @@ export default function MembershipPage() {
     <>
       <PageHero
         title="Join the community shaping blockchain in Namibia"
-        lead="Whatever your role in Namibia&rsquo;s blockchain journey, there is a membership tier for you. Join a national community building the future of the digital economy."
+        lead="Apply as an Associate or Corporate member. BAN reviews every application before fees are due. Join a national community building the future of the digital economy."
       >
         <Link href="/portal/directory" className="btn btn-ghost text-white">
           Browse the member directory
         </Link>
       </PageHero>
 
-      {/* Tiers */}
       <Section>
         <Container>
-          <div className="grid gap-6 lg:grid-cols-3">
-            {tiers.map((t, i) => (
-              <Reveal key={t.id} delay={i * 0.06}>
-                <div
-                  id={t.id === "student" ? "scholarship" : undefined}
-                  className={`flex h-full flex-col rounded-box border bg-base-100 p-7 ${
-                    t.featured ? "border-primary shadow-md ring-1 ring-primary/20" : "border-base-300"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold">{t.name}</h2>
-                    {t.featured && (
-                      <span className="badge badge-primary badge-sm gap-1">
-                        <Icon name="star" size={12} weight="fill" /> Popular
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-2 min-h-12 text-sm leading-relaxed text-base-content/70">{t.who}</p>
-                  <div className="mt-5 flex items-baseline gap-1.5">
-                    <span className="text-4xl font-semibold tracking-tight">{t.price}</span>
-                    <span className="text-sm text-base-content/60">{t.cadence}</span>
-                  </div>
-                  <div className="my-6 h-px bg-base-200" />
-                  <ul className="flex-1 space-y-3">
-                    {t.benefits.map((b) => (
-                      <li key={b} className="flex gap-2.5 text-sm text-base-content/80">
-                        <Icon name="check" size={18} weight="bold" className="mt-0.5 shrink-0 text-primary" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href={t.id === "corporate" ? "/apply/corporate" : `/apply/associate?tier=${t.id}`}
-                    className={`btn mt-7 ${t.featured ? "btn-primary" : "btn-outline"}`}
-                  >
-                    Apply as {t.name}
-                  </Link>
-                </div>
-              </Reveal>
-            ))}
+          <div id="scholarship">
+            <MembershipPathCards detailed />
           </div>
-          <p className="mt-6 max-w-3xl text-xs leading-relaxed text-base-content/70">
-            Prices are suggested monthly subscriptions in Namibian Dollars and may be reviewed by the
-            association. Membership is a subscription to a non-profit body and does not involve any
-            virtual asset purchase, trading, custody, or investment. A limited number of scholarships
-            cover student membership for those who cannot otherwise pay &mdash;
+          <p className="mt-4 max-w-3xl text-xs leading-relaxed text-base-content/70">
+            A limited number of scholarships cover student membership for those who cannot otherwise
+            pay &mdash;
             <Link href="/contact" className="ml-1 font-medium text-primary hover:underline">
               register your interest
             </Link>
@@ -210,7 +170,7 @@ export default function MembershipPage() {
         lead="Submit an application for review. Fees are payable after BAN approves your membership."
       >
         <Link href="/apply" className="btn btn-primary">
-          Apply for membership
+          {applicationCopy.applyCta}
         </Link>
         <Link href="/contact" className="btn btn-ghost">
           Ask us a question

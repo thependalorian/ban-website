@@ -7,6 +7,8 @@ import { getSessionUser, isAdmin } from "@/lib/authz";
 import { getApplicationById } from "@/lib/applications/queries";
 import { billingTierFor } from "@/lib/applications/catalog";
 import { BAN_ORG_ID } from "@/lib/applications/tenant";
+import { attachProfileToParty, findOrCreatePersonParty } from "@/lib/applications/party";
+import { writeMembershipStatusLog } from "@/lib/memberships/statusLog";
 import type { AssociateAnswers } from "@/lib/applications/types";
 import { logger } from "@/lib/logger";
 
@@ -33,22 +35,29 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     const fullName = `${row.contactFirstName} ${row.contactLastName}`.trim();
 
     const [existing] = await db.select().from(profiles).where(eq(profiles.email, row.contactEmail)).limit(1);
-    let profileId = existing?.id;
-    if (!profileId) {
-      const [created] = await db
-        .insert(profiles)
-        .values({
-          fullName,
-          email: row.contactEmail,
-          orgName: row.legalName,
-        })
-        .returning();
-      profileId = created.id;
+    const profileId = existing?.id ?? randomUUID();
+    if (!existing) {
+      await db.insert(profiles).values({
+        id: profileId,
+        fullName,
+        email: row.contactEmail,
+        orgName: row.legalName,
+      });
     }
 
+    const person = await findOrCreatePersonParty({
+      email: row.contactEmail,
+      displayName: fullName,
+      phone: row.contactPhone,
+      profileId,
+    });
+    await attachProfileToParty(person.id, profileId);
+
+    const membershipId = randomUUID();
     const [membership] = await db
       .insert(memberships)
       .values({
+        id: membershipId,
         profileId,
         tier,
         status: "pending",
@@ -56,6 +65,14 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
         reference: `BAN-MEMBER-${randomBytes(8).toString("hex")}`,
       })
       .returning();
+
+    await writeMembershipStatusLog({
+      membershipId: membership.id,
+      fromStatusCode: null,
+      toStatusCode: "pending",
+      note: "Pending membership created from approved application",
+      actorId: user?.id ?? null,
+    });
 
     await db.insert(applicationStatusLog).values({
       id: randomUUID(),
@@ -70,6 +87,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     const [updated] = await db
       .update(application)
       .set({
+        partyId: row.partyId ?? person.id,
         profileId,
         membershipId: membership.id,
         statusCode: "fee_due",

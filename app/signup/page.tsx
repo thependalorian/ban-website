@@ -6,6 +6,8 @@ import { Container, PageHero } from "@/components/blocks";
 import { Icon } from "@/components/Icon";
 import { tiers } from "@/lib/content";
 import type { Tier } from "@/lib/content";
+import Link from "next/link";
+import { chromeCopy } from "@/lib/copy/chrome";
 
 function SignUpForm() {
   const searchParams = useSearchParams();
@@ -38,7 +40,7 @@ function SignUpForm() {
       if (!response.ok) {
         // Surface the server's specific message (invalid tier/email/password, existing account).
         const j = await response.json().catch(() => ({}));
-        throw new Error(j.error ?? "Signup failed. Please try again.");
+        throw new Error(j.error ?? chromeCopy.signup.failed);
       }
 
       const adumoData = await response.json();
@@ -69,55 +71,62 @@ function SignUpForm() {
       document.body.appendChild(form);
       form.submit();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An unknown error occurred.");
+      setError(err instanceof Error ? err.message : chromeCopy.signup.unknown);
       setIsLoading(false);
     }
   };
 
   return (
     <>
-      <PageHero
-        title="Become a Member"
-        lead="Choose your membership tier and join our community."
-      />
+      <PageHero title={chromeCopy.signup.title} lead={chromeCopy.signup.lead} />
 
       <section>
         <Container className="py-20 md:py-24">
           <div className="mx-auto max-w-lg">
             <form onSubmit={handleSubmit}>
               <div className="space-y-6">
-                <div>
-                  <h2 className="text-lg font-medium">1. Choose your tier</h2>
-                  <div className="mt-4 space-y-3">
+                <fieldset>
+                  <legend className="text-lg font-medium">{chromeCopy.signup.chooseTier}</legend>
+                  <div className="mt-4 grid gap-3">
                     {tiers.map((tier) => (
-                      <div
+                      <label
                         key={tier.id}
-                        className={`cursor-pointer rounded-box border p-4 ${
+                        className={`flex cursor-pointer items-center justify-between gap-3 rounded-box border p-4 ${
                           selectedTier?.id === tier.id
                             ? "border-primary ring-1 ring-primary"
                             : "border-base-300"
                         }`}
-                        onClick={() => setSelectedTier(tier)}
                       >
-                        <div className="flex justify-between">
+                        <span className="flex items-center gap-3">
+                          <input
+                            type="radio"
+                            name="tier"
+                            value={tier.id}
+                            className="radio radio-primary"
+                            checked={selectedTier?.id === tier.id}
+                            onChange={() => setSelectedTier(tier)}
+                            required
+                          />
                           <span className="font-medium">{tier.name}</span>
-                          <span className="font-semibold">{tier.price} / {tier.cadence}</span>
-                        </div>
-                      </div>
+                        </span>
+                        <span className="font-semibold">
+                          {tier.price} / {tier.cadence}
+                        </span>
+                      </label>
                     ))}
                   </div>
-                </div>
+                </fieldset>
 
                 <div>
-                  <h2 className="text-lg font-medium">2. Create your account</h2>
+                  <h2 className="text-lg font-medium">{chromeCopy.signup.createAccount}</h2>
                   <div className="mt-4 space-y-4">
                     <div className="form-control">
                       <label className="label">
-                        <span className="label-text">Full Name</span>
+                        <span className="label-text">{chromeCopy.signup.fullName}</span>
                       </label>
                       <input
                         type="text"
-                        placeholder="Enter your full name"
+                        placeholder={chromeCopy.signup.fullNamePlaceholder}
                         className="input input-bordered"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
@@ -127,11 +136,11 @@ function SignUpForm() {
                     </div>
                     <div className="form-control">
                       <label className="label">
-                        <span className="label-text">Email Address</span>
+                        <span className="label-text">{chromeCopy.signup.email}</span>
                       </label>
                       <input
                         type="email"
-                        placeholder="Enter your email"
+                        placeholder={chromeCopy.signup.emailPlaceholder}
                         className="input input-bordered"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -141,11 +150,11 @@ function SignUpForm() {
                     </div>
                     <div className="form-control">
                       <label className="label">
-                        <span className="label-text">Password</span>
+                        <span className="label-text">{chromeCopy.signup.password}</span>
                       </label>
                       <input
                         type="password"
-                        placeholder="Choose a password (at least 8 characters)"
+                        placeholder={chromeCopy.signup.passwordPlaceholder}
                         className="input input-bordered"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -170,8 +179,14 @@ function SignUpForm() {
                   className="btn btn-primary w-full"
                   disabled={!selectedTier || isLoading}
                 >
-                  {isLoading ? <span className="loading loading-spinner"></span> : "Proceed to Payment"}
+                  {isLoading ? <span className="loading loading-spinner"></span> : chromeCopy.signup.submit}
                 </button>
+                <p className="text-center text-sm text-base-content/70">
+                  {chromeCopy.signup.applyInstead}{" "}
+                  <Link href="/apply" className="link link-primary">
+                    {chromeCopy.signup.applyLink}
+                  </Link>
+                </p>
               </div>
             </form>
           </div>

@@ -67,8 +67,8 @@ export default function WhatWeDoPage() {
       </Section>
 
       <ClosingCTA title="Want to be part of this work?">
-        <Link href="/membership" className="btn btn-primary">
-          Become a Member
+        <Link href="/apply" className="btn btn-primary">
+          Apply for membership
         </Link>
         <Link href="/membership#partners" className="btn btn-ghost">
           Partner With Us

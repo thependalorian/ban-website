@@ -2,19 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ACTIVITY_KINDS } from "@/lib/applications/catalog";
+import { ACTIVITY_KINDS, type ApplicationStatusCode, type CatalogOption } from "@/lib/applications/catalog";
 import { nextStatuses } from "@/lib/applications/status";
 import { statusLabel } from "@/lib/applications/display";
-import type { ApplicationStatusCode } from "@/lib/applications/catalog";
 
 export function ApplicationDetailClient({
   id,
   statusCode,
   hasMembership,
+  activityKinds = ACTIVITY_KINDS,
 }: {
   id: string;
   statusCode: string;
   hasMembership: boolean;
+  activityKinds?: CatalogOption[];
 }) {
   const router = useRouter();
   const [note, setNote] = useState("");
@@ -124,7 +125,7 @@ export function ApplicationDetailClient({
           value={activityType}
           onChange={(e) => setActivityType(e.target.value)}
         >
-          {ACTIVITY_KINDS.map((k) => (
+          {activityKinds.map((k) => (
             <option key={k.code} value={k.code}>
               {k.label}
             </option>

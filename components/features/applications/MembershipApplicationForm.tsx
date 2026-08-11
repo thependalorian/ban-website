@@ -4,30 +4,22 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { applicationCopy } from "@/lib/copy/applications";
+import { fieldKeyForApplicationError } from "@/lib/applications/validation";
 import {
-  CONTRIBUTE_OPTIONS,
-  CORPORATE_WHY_JOIN,
-  EMPLOYEE_BANDS,
-  ENTITY_TYPES,
-  GEOGRAPHIC_REACH,
-  INDUSTRIES,
-  LEARN_GAIN_OPTIONS,
-  MEMBERSHIP_CATEGORIES,
-  NATIONALITIES,
-  PARTICIPATION_OPTIONS,
-  PERSONA_OPTIONS,
-  YES_NO_EXPLORING,
   documentKindsFor,
   documentLabel,
   isRequiredDocument,
   type ApplicationTypeCode,
   type DocumentKindCode,
 } from "@/lib/applications/catalog";
+import { FALLBACK_CATALOG, type ApplicationCatalog } from "@/lib/applications/catalogShape";
 import { SignaturePad } from "./SignaturePad";
+import { NationalityCombobox } from "./NationalityCombobox";
 
 type Props = {
   typeCode: ApplicationTypeCode;
   defaultPersona?: string;
+  catalog?: ApplicationCatalog;
 };
 
 type Errors = Record<string, string>;
@@ -48,7 +40,7 @@ function todayIso(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-export function MembershipApplicationForm({ typeCode, defaultPersona }: Props) {
+export function MembershipApplicationForm({ typeCode, defaultPersona, catalog = FALLBACK_CATALOG }: Props) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -142,17 +134,48 @@ export function MembershipApplicationForm({ typeCode, defaultPersona }: Props) {
       }
     }
 
+    const localErrors: Errors = {};
+    if (data.get("declarationAccepted") !== "on") {
+      localErrors.declarationAccepted = applicationCopy.errors.declaration;
+    }
+    if (!signatureDataUrl) localErrors.signatureDataUrl = applicationCopy.errors.signature;
+    if (typeCode === "corporate") {
+      if (whyJoinChoices.length === 0) localErrors.whyJoinChoices = applicationCopy.errors.whyJoinChoices;
+      if (contribute.length === 0) localErrors.contribute = applicationCopy.errors.contribute;
+    } else {
+      if (learnGain.length === 0) localErrors.learnGain = applicationCopy.errors.learnGain;
+      if (participation.length === 0) localErrors.participation = applicationCopy.errors.participation;
+      if (!data.get("nationality")) localErrors.nationality = applicationCopy.errors.nationality;
+    }
+    const missingDocs = docs.filter((kind) => {
+      if (!isRequiredDocument(typeCode, kind)) return false;
+      const file = data.get(`doc_${kind}`);
+      return !(file instanceof File) || file.size === 0;
+    });
+    if (missingDocs.length > 0) {
+      localErrors.documents = applicationCopy.errors.documents;
+    }
+    if (Object.keys(localErrors).length > 0) {
+      setErrors(localErrors);
+      setSubmitError(Object.values(localErrors)[0] ?? null);
+      document.getElementById(Object.keys(localErrors)[0] ?? "")?.focus();
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await fetch("/api/applications", { method: "POST", body });
       const json = (await res.json().catch(() => ({}))) as { error?: string; reference?: string };
       if (!res.ok) {
-        throw new Error(json.error ?? "Could not submit the application. Please try again.");
+        throw new Error(json.error ?? applicationCopy.errors.submitFailed);
       }
       router.push(`/apply/received?ref=${encodeURIComponent(json.reference ?? "")}`);
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Could not submit the application.");
-      setErrors({ form: "Please review the highlighted fields." });
+      const message = err instanceof Error ? err.message : applicationCopy.errors.submitFailed;
+      const field = fieldKeyForApplicationError(message);
+      setSubmitError(message);
+      setErrors(field ? { [field]: message } : {});
+      if (field) document.getElementById(field)?.focus();
     } finally {
       setSubmitting(false);
     }
@@ -164,6 +187,7 @@ export function MembershipApplicationForm({ typeCode, defaultPersona }: Props) {
 
       {typeCode === "corporate" ? (
         <CorporateFields
+          catalog={catalog}
           errors={errors}
           blockchainInvolved={blockchainInvolved}
           onBlockchainChange={setBlockchainInvolved}
@@ -174,6 +198,7 @@ export function MembershipApplicationForm({ typeCode, defaultPersona }: Props) {
         />
       ) : (
         <AssociateFields
+          catalog={catalog}
           errors={errors}
           defaultPersona={defaultPersona}
           blockchainInvolved={blockchainInvolved}
@@ -186,36 +211,11 @@ export function MembershipApplicationForm({ typeCode, defaultPersona }: Props) {
       )}
 
       <fieldset className="grid gap-4">
-        <legend className="text-lg font-semibold">Supporting documents</legend>
-        <p className="text-sm text-base-content/70">{applicationCopy.fileHint}</p>
-        {docs.map((kind) => {
-          const required = isRequiredDocument(typeCode, kind);
-          const label = documentLabel(typeCode, kind);
-          return (
-            <div key={kind} className="grid gap-2">
-              <label htmlFor={`doc_${kind}`} className="text-sm font-medium">
-                {label}
-                {required ? " (required)" : " (optional)"}
-              </label>
-              <input
-                id={`doc_${kind}`}
-                name={`doc_${kind}`}
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-                className="file-input file-input-bordered w-full"
-                required={required}
-              />
-            </div>
-          );
-        })}
-      </fieldset>
-
-      <fieldset className="grid gap-4">
-        <legend className="text-lg font-semibold">Declaration</legend>
+        <legend className="text-lg font-semibold">{applicationCopy.form.declaration}</legend>
         <p className="text-sm leading-relaxed text-base-content/80">{applicationCopy.declarationIntro}</p>
         {typeCode === "corporate" ? (
           <>
-            <p className="text-sm font-medium">I understand that:</p>
+            <p className="text-sm font-medium">{applicationCopy.form.understandLead}</p>
             <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-base-content/80">
               {applicationCopy.corporateUnderstand.map((line) => (
                 <li key={line}>{line}</li>
@@ -226,24 +226,71 @@ export function MembershipApplicationForm({ typeCode, defaultPersona }: Props) {
           <p className="text-sm leading-relaxed text-base-content/80">{applicationCopy.associateDeclaration}</p>
         )}
         <label className="label cursor-pointer justify-start gap-3">
-          <input type="checkbox" name="declarationAccepted" className="checkbox checkbox-primary" required />
-          <span className="label-text">I confirm the declaration above.</span>
+          <input
+            id="declarationAccepted"
+            type="checkbox"
+            name="declarationAccepted"
+            className={`checkbox checkbox-primary ${errors.declarationAccepted ? "checkbox-error" : ""}`}
+            required
+            aria-invalid={!!errors.declarationAccepted}
+          />
+          <span className="label-text">{applicationCopy.form.confirmDeclaration}</span>
         </label>
+        {errors.declarationAccepted ? (
+          <p role="alert" className="text-sm text-error">
+            {errors.declarationAccepted}
+          </p>
+        ) : null}
 
         {typeCode === "corporate" ? (
           <div className="grid gap-4">
-            <p className="text-sm font-semibold">Name of Authorised Representative</p>
+            <p className="text-sm font-semibold">{applicationCopy.form.authorisedRep}</p>
             <div className="grid gap-4 md:grid-cols-2">
-              <TextField name="signatoryFirstName" label="First Name" autoComplete="given-name" required />
-              <TextField name="signatoryLastName" label="Last Name" autoComplete="family-name" required />
+              <TextField name="signatoryFirstName" label={applicationCopy.form.firstName} autoComplete="given-name" required error={errors.signatoryFirstName} />
+              <TextField name="signatoryLastName" label={applicationCopy.form.lastName} autoComplete="family-name" required error={errors.signatoryLastName} />
             </div>
-            <TextField name="signatoryPosition" label="Position" autoComplete="organization-title" required />
+            <TextField name="signatoryPosition" label={applicationCopy.form.position} autoComplete="organization-title" required error={errors.signatoryPosition} />
           </div>
         ) : null}
 
-        <SignaturePad value={signatureDataUrl} onChange={setSignatureDataUrl} />
-        <TextField name="signedDate" label="Date" type="date" required defaultValue={todayIso()} />
+        <SignaturePad
+          value={signatureDataUrl}
+          onChange={setSignatureDataUrl}
+          error={errors.signatureDataUrl}
+        />
+        <TextField name="signedDate" label={applicationCopy.form.signedDate} type="date" required defaultValue={todayIso()} error={errors.signedDate} />
         <p className="text-xs leading-relaxed text-base-content/70">{applicationCopy.notFinancialAdvice}</p>
+      </fieldset>
+
+      <fieldset id="documents" tabIndex={-1} className="grid gap-4">
+        <legend className="text-lg font-semibold">{applicationCopy.form.documents}</legend>
+        <p className="text-sm text-base-content/70">{applicationCopy.fileHint}</p>
+        {docs.map((kind) => {
+          const required = isRequiredDocument(typeCode, kind);
+          const label = documentLabel(typeCode, kind);
+          return (
+            <div key={kind} className="grid gap-2">
+              <label htmlFor={`doc_${kind}`} className="text-sm font-medium">
+                {label}
+                {required ? applicationCopy.form.requiredSuffix : applicationCopy.form.optionalSuffix}
+              </label>
+              <input
+                id={`doc_${kind}`}
+                name={`doc_${kind}`}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                className={`file-input file-input-bordered w-full ${errors.documents ? "file-input-error" : ""}`}
+                required={required}
+                aria-invalid={!!errors.documents}
+              />
+            </div>
+          );
+        })}
+        {errors.documents ? (
+          <p role="alert" className="text-sm text-error">
+            {errors.documents}
+          </p>
+        ) : null}
       </fieldset>
 
       {submitError && (
@@ -254,13 +301,14 @@ export function MembershipApplicationForm({ typeCode, defaultPersona }: Props) {
       )}
 
       <button type="submit" className="btn btn-primary" disabled={submitting}>
-        {submitting ? <span className="loading loading-spinner loading-sm" /> : "Submit Application"}
+        {submitting ? <span className="loading loading-spinner loading-sm" /> : applicationCopy.form.submit}
       </button>
     </form>
   );
 }
 
 function CorporateFields({
+  catalog,
   errors,
   blockchainInvolved,
   onBlockchainChange,
@@ -269,6 +317,7 @@ function CorporateFields({
   contribute,
   onToggleContribute,
 }: {
+  catalog: ApplicationCatalog;
   errors: Errors;
   blockchainInvolved: string;
   onBlockchainChange: (value: string) => void;
@@ -280,79 +329,86 @@ function CorporateFields({
   return (
     <>
       <fieldset className="grid gap-4">
-        <legend className="text-lg font-semibold">Organisation</legend>
-        <TextField name="legalName" label="1. Legal Name of Entity" required error={errors.legalName} />
-        <TextField name="tradingName" label="2. Trading Name (if different)" />
+        <legend className="text-lg font-semibold">{applicationCopy.form.organisation}</legend>
+        <TextField name="legalName" label={applicationCopy.form.legalName} required error={errors.legalName} />
+        <TextField name="tradingName" label={applicationCopy.form.tradingName} />
         <div className="grid gap-4 md:grid-cols-2">
-          <TextField name="registrationNumber" label="3. Registration Number" required error={errors.registrationNumber} />
-          <TextField name="yearEstablished" label="4. Year Established" inputMode="numeric" required />
+          <TextField name="registrationNumber" label={applicationCopy.form.registrationNumber} required error={errors.registrationNumber} />
+          <TextField name="yearEstablished" label={applicationCopy.form.yearEstablished} inputMode="numeric" required error={errors.yearEstablished} />
         </div>
-        <TextAreaField name="businessAddress" label="5. Business Address" required rows={3} />
-        <TextField name="website" label="6. Website" />
+        <TextAreaField name="businessAddress" label={applicationCopy.form.businessAddress} required rows={3} error={errors.businessAddress} />
+        <TextField name="website" label={applicationCopy.form.website} />
         <div className="grid gap-4 md:grid-cols-2">
-          <SelectField name="entityType" label="Type of Entity" options={ENTITY_TYPES} required />
-          <SelectField name="industry" label="Industry/Sector" options={INDUSTRIES} required />
+          <SelectField name="entityType" label={applicationCopy.form.entityType} options={catalog.entityTypes} required error={errors.entityType} />
+          <SelectField name="industry" label={applicationCopy.form.industry} options={catalog.industries} required error={errors.industry} />
         </div>
         <RadioGroup
           name="membershipCategory"
-          legend="Please indicate the membership category that best describes your organization"
-          options={MEMBERSHIP_CATEGORIES}
+          legend={applicationCopy.form.membershipCategory}
+          options={catalog.membershipCategories}
           required
+          error={errors.membershipCategory}
         />
         <TextAreaField
           name="organisationDescription"
-          label="Briefly describe your organisation and its main activities"
+          label={applicationCopy.form.organisationDescription}
           required
           rows={5}
+          error={errors.organisationDescription}
         />
-        <RadioGroup name="employeeCount" legend="Number of Employees" options={EMPLOYEE_BANDS} required />
-        <RadioGroup name="geographicReach" legend="Geographic Reach" options={GEOGRAPHIC_REACH} required />
+        <RadioGroup name="employeeCount" legend={applicationCopy.form.employeeCount} options={catalog.employeeBands} required error={errors.employeeCount} />
+        <RadioGroup name="geographicReach" legend={applicationCopy.form.geographicReach} options={catalog.geographicReach} required error={errors.geographicReach} />
         <RadioGroup
           name="blockchainInvolved"
-          legend="Blockchain/Digital Asset Involvement"
-          options={YES_NO_EXPLORING}
+          legend={applicationCopy.form.blockchainInvolved}
+          options={catalog.yesNoExploring}
           value={blockchainInvolved}
           onChange={onBlockchainChange}
           required
+          error={errors.blockchainInvolved}
         />
         {blockchainInvolved === "Yes" && (
-          <TextField name="blockchainExplain" label="If yes, briefly explain" required />
+          <TextField name="blockchainExplain" label={applicationCopy.form.blockchainExplain} required error={errors.blockchainExplain} />
         )}
         <TextAreaField
           name="licences"
-          label="If applicable, please provide details of relevant licenses, registrations or regulatory approvals"
+          label={applicationCopy.form.licences}
           rows={3}
         />
         <CheckboxGroup
-          legend="Why do you want to join BAN?"
-          options={CORPORATE_WHY_JOIN}
+          name="whyJoinChoices"
+          legend={applicationCopy.form.whyJoinChoices}
+          options={catalog.corporateWhyJoin}
           selected={whyJoinChoices}
           onToggle={onToggleWhyJoin}
+          error={errors.whyJoinChoices}
         />
         {whyJoinChoices.includes("other") && (
-          <TextField name="whyJoinOther" label="If other, briefly describe" required />
+          <TextField name="whyJoinOther" label={applicationCopy.form.whyJoinOther} required error={errors.whyJoinOther} />
         )}
         <CheckboxGroup
-          legend="How can your organization contribute?"
-          options={CONTRIBUTE_OPTIONS}
+          name="contribute"
+          legend={applicationCopy.form.contribute}
+          options={catalog.contribute}
           selected={contribute}
           onToggle={onToggleContribute}
+          error={errors.contribute}
         />
         {contribute.includes("other") && (
-          <TextField name="contributeOther" label="If other, briefly describe how you would like to contribute" required />
+          <TextField name="contributeOther" label={applicationCopy.form.contributeOther} required error={errors.contributeOther} />
         )}
       </fieldset>
 
       <fieldset className="grid gap-4">
-        <legend className="text-lg font-semibold">Primary Representative</legend>
+        <legend className="text-lg font-semibold">{applicationCopy.form.representative}</legend>
         <div className="grid gap-4 md:grid-cols-2">
-          <TextField name="contactFirstName" label="First Name" autoComplete="given-name" required error={errors.contactFirstName} />
-          <TextField name="contactLastName" label="Last Name" autoComplete="family-name" required error={errors.contactLastName} />
+          <TextField name="contactFirstName" label={applicationCopy.form.firstName} autoComplete="given-name" required error={errors.contactFirstName} />
+          <TextField name="contactLastName" label={applicationCopy.form.lastName} autoComplete="family-name" required error={errors.contactLastName} />
         </div>
-        <TextField name="contactPosition" label="Position" autoComplete="organization-title" required error={errors.contactPosition} />
+        <TextField name="contactPosition" label={applicationCopy.form.position} autoComplete="organization-title" required error={errors.contactPosition} />
         <div className="grid gap-4 md:grid-cols-2">
-          <TextField name="contactEmail" label="E-mail" type="email" autoComplete="email" required error={errors.contactEmail} />
-          <TextField name="contactPhone" label="Phone Number" type="tel" autoComplete="tel" required error={errors.contactPhone} />
+          <TextField name="contactEmail" label={applicationCopy.form.email} type="email" autoComplete="email" required error={errors.contactEmail} />
+          <TextField name="contactPhone" label={applicationCopy.form.phone} type="tel" autoComplete="tel" required error={errors.contactPhone} />
         </div>
       </fieldset>
     </>
@@ -360,6 +416,7 @@ function CorporateFields({
 }
 
 function AssociateFields({
+  catalog,
   errors,
   defaultPersona,
   blockchainInvolved,
@@ -369,6 +426,7 @@ function AssociateFields({
   participation,
   onToggleParticipation,
 }: {
+  catalog: ApplicationCatalog;
   errors: Errors;
   defaultPersona?: string;
   blockchainInvolved: string;
@@ -380,67 +438,80 @@ function AssociateFields({
 }) {
   return (
     <fieldset className="grid gap-4">
-      <legend className="text-lg font-semibold">Primary Representative</legend>
+      <legend className="text-lg font-semibold">{applicationCopy.form.representative}</legend>
       <div className="grid gap-4 md:grid-cols-2">
-        <TextField name="contactFirstName" label="First Name" autoComplete="given-name" required error={errors.contactFirstName} />
-        <TextField name="contactLastName" label="Last Name" autoComplete="family-name" required error={errors.contactLastName} />
+        <TextField name="contactFirstName" label={applicationCopy.form.firstName} autoComplete="given-name" required error={errors.contactFirstName} />
+        <TextField name="contactLastName" label={applicationCopy.form.lastName} autoComplete="family-name" required error={errors.contactLastName} />
       </div>
-      <TextField name="idNumber" label="ID/Passport No" required error={errors.idNumber} />
+      <TextField name="idNumber" label={applicationCopy.form.idNumber} required error={errors.idNumber} />
       <div className="grid gap-4 md:grid-cols-2">
-        <TextField name="contactEmail" label="Email Address" type="email" autoComplete="email" required error={errors.contactEmail} />
-        <TextField name="contactPhone" label="Phone Number" type="tel" autoComplete="tel" required error={errors.contactPhone} />
+        <TextField name="contactEmail" label={applicationCopy.form.associateEmail} type="email" autoComplete="email" required error={errors.contactEmail} />
+        <TextField name="contactPhone" label={applicationCopy.form.phone} type="tel" autoComplete="tel" required error={errors.contactPhone} />
       </div>
-      <TextAreaField name="residentialAddress" label="Residential Address" required rows={3} />
+      <TextAreaField name="residentialAddress" label={applicationCopy.form.residentialAddress} required rows={3} error={errors.residentialAddress} />
       <div className="grid gap-4 md:grid-cols-2">
-        <TextField name="academicQualification" label="Academic Qualification" />
-        <TextField name="occupation" label="Occupation/Profession" required />
+        <TextField name="academicQualification" label={applicationCopy.form.academicQualification} />
+        <TextField name="occupation" label={applicationCopy.form.occupation} required error={errors.occupation} />
       </div>
-      <SelectField name="nationality" label="Nationality" options={NATIONALITIES} required />
-      <TextField name="employer" label="Organization/Employer" />
+      <NationalityCombobox
+        name="nationality"
+        label={applicationCopy.form.nationality}
+        options={catalog.nationalities}
+        required
+        error={errors.nationality}
+      />
+      <TextField name="employer" label={applicationCopy.form.employer} />
       <div className="grid gap-4 md:grid-cols-2">
         <SelectField
           name="persona"
-          label="What best describes you?"
-          options={PERSONA_OPTIONS}
+          label={applicationCopy.form.persona}
+          options={catalog.personas}
           defaultValue={defaultPersona}
           required
+          error={errors.persona}
         />
-        <SelectField name="industry" label="Industry/Sector" options={INDUSTRIES} required />
+        <SelectField name="industry" label={applicationCopy.form.industry} options={catalog.industries} required error={errors.industry} />
       </div>
       <TextAreaField
         name="whyJoin"
-        label="Why would you like to become a member of the Blockchain Association of Namibia?"
+        label={applicationCopy.form.whyJoin}
         required
         rows={4}
+        error={errors.whyJoin}
       />
       <CheckboxGroup
-        legend="What would you like to learn or gain through the Association?"
-        options={LEARN_GAIN_OPTIONS}
+        name="learnGain"
+        legend={applicationCopy.form.learnGain}
+        options={catalog.learnGain}
         selected={learnGain}
         onToggle={onToggleLearnGain}
+        error={errors.learnGain}
       />
       {learnGain.includes("other") && (
-        <TextField name="learnGainOther" label="If other, please specify" required />
+        <TextField name="learnGainOther" label={applicationCopy.form.learnGainOther} required error={errors.learnGainOther} />
       )}
       <CheckboxGroup
-        legend="Participation"
-        options={PARTICIPATION_OPTIONS}
+        name="participation"
+        legend={applicationCopy.form.participation}
+        options={catalog.participation}
         selected={participation}
         onToggle={onToggleParticipation}
+        error={errors.participation}
       />
       {participation.includes("other") && (
-        <TextField name="participationOther" label="If other, please specify" required />
+        <TextField name="participationOther" label={applicationCopy.form.participationOther} required error={errors.participationOther} />
       )}
       <RadioGroup
         name="blockchainInvolved"
-        legend="Blockchain/Digital Asset Involvement"
-        options={YES_NO_EXPLORING}
+        legend={applicationCopy.form.blockchainInvolved}
+        options={catalog.yesNoExploring}
         value={blockchainInvolved}
         onChange={onBlockchainChange}
         required
+        error={errors.blockchainInvolved}
       />
       {blockchainInvolved === "Yes" && (
-        <TextField name="blockchainExplain" label="If yes, briefly explain" required />
+        <TextField name="blockchainExplain" label={applicationCopy.form.blockchainExplain} required error={errors.blockchainExplain} />
       )}
     </fieldset>
   );
@@ -493,18 +564,30 @@ function TextAreaField({
   label,
   required,
   rows = 4,
+  error,
 }: {
   name: string;
   label: string;
   required?: boolean;
   rows?: number;
+  error?: string;
 }) {
+  const errorId = `${name}-error`;
   return (
     <div className="grid gap-2">
       <label htmlFor={name} className="text-sm font-medium">
         {label}
       </label>
-      <textarea id={name} name={name} required={required} rows={rows} className="textarea textarea-bordered w-full" />
+      <textarea
+        id={name}
+        name={name}
+        required={required}
+        rows={rows}
+        aria-invalid={!!error}
+        aria-describedby={error ? errorId : undefined}
+        className={`textarea textarea-bordered w-full ${error ? "textarea-error" : ""}`}
+      />
+      <FieldError id={errorId} message={error} />
     </div>
   );
 }
@@ -517,6 +600,7 @@ function SelectField({
   value,
   defaultValue,
   onChange,
+  error,
 }: {
   name: string;
   label: string;
@@ -525,7 +609,9 @@ function SelectField({
   value?: string;
   defaultValue?: string;
   onChange?: (value: string) => void;
+  error?: string;
 }) {
+  const errorId = `${name}-error`;
   return (
     <div className="grid gap-2">
       <label htmlFor={name} className="text-sm font-medium">
@@ -535,18 +621,21 @@ function SelectField({
         id={name}
         name={name}
         required={required}
-        className="select select-bordered w-full"
+        aria-invalid={!!error}
+        aria-describedby={error ? errorId : undefined}
+        className={`select select-bordered w-full ${error ? "select-error" : ""}`}
         value={value}
         defaultValue={value === undefined ? defaultValue ?? "" : undefined}
         onChange={onChange ? (e) => onChange(e.target.value) : undefined}
       >
-        <option value="">Please select</option>
+        <option value="">{applicationCopy.form.pleaseSelect}</option>
         {options.map((o) => (
           <option key={o.code} value={o.code}>
             {o.label}
           </option>
         ))}
       </select>
+      <FieldError id={errorId} message={error} />
     </div>
   );
 }
@@ -558,6 +647,7 @@ function RadioGroup({
   required,
   value,
   onChange,
+  error,
 }: {
   name: string;
   legend: string;
@@ -565,9 +655,11 @@ function RadioGroup({
   required?: boolean;
   value?: string;
   onChange?: (value: string) => void;
+  error?: string;
 }) {
+  const errorId = `${name}-error`;
   return (
-    <fieldset className="grid gap-2">
+    <fieldset id={name} tabIndex={-1} className="grid gap-2" aria-invalid={!!error} aria-describedby={error ? errorId : undefined}>
       <legend className="text-sm font-medium">{legend}</legend>
       <div className="grid gap-2">
         {options.map((o) => (
@@ -585,23 +677,36 @@ function RadioGroup({
           </label>
         ))}
       </div>
+      <FieldError id={errorId} message={error} />
     </fieldset>
   );
 }
 
 function CheckboxGroup({
+  name,
   legend,
   options,
   selected,
   onToggle,
+  error,
 }: {
+  name: string;
   legend: string;
   options: readonly { code: string; label: string }[];
   selected: string[];
   onToggle: (code: string) => void;
+  error?: string;
 }) {
+  const errorId = `${name}-error`;
   return (
-    <fieldset className="grid gap-2">
+    <fieldset
+      id={name}
+      tabIndex={-1}
+      className="grid gap-2"
+      aria-required="true"
+      aria-invalid={!!error}
+      aria-describedby={error ? errorId : undefined}
+    >
       <legend className="text-sm font-medium">{legend}</legend>
       <div className="grid gap-2">
         {options.map((o) => (
@@ -616,6 +721,7 @@ function CheckboxGroup({
           </label>
         ))}
       </div>
+      <FieldError id={errorId} message={error} />
     </fieldset>
   );
 }
