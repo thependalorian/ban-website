@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/authz";
 const adminNavItems = [
   { label: "Overview", href: "/admin/overview", icon: "layout" },
   { label: "Members", href: "/admin/members", icon: "users" },
+  { label: "Applications", href: "/admin/applications", icon: "file" },
   { label: "Payments", href: "/admin/payments", icon: "credit-card" },
   { label: "Content", href: "/admin/content", icon: "pencil" },
   { label: "Media", href: "/admin/media", icon: "image" },

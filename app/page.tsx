@@ -153,10 +153,10 @@ export default function HomePage() {
                     ))}
                   </ul>
                   <Link
-                    href={`/signup?tier=${t.id}`}
+                    href={t.id === "corporate" ? "/apply/corporate" : `/apply/associate?tier=${t.id}`}
                     className={`btn mt-6 ${t.featured ? "btn-primary" : "btn-outline"}`}
                   >
-                    Join as {t.name}
+                    Apply as {t.name}
                   </Link>
                 </div>
               </Reveal>

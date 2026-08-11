@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 // Accessibility gate (Phase 2): zero critical axe violations on key pages.
-const pages = ["/", "/membership", "/login", "/contact"];
+const pages = ["/", "/membership", "/apply", "/login", "/contact"];
 
 for (const path of pages) {
   test(`axe scan: ${path} has no critical violations`, async ({ page }) => {

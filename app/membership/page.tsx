@@ -112,10 +112,10 @@ export default function MembershipPage() {
                     ))}
                   </ul>
                   <Link
-                    href={`/signup?tier=${t.id}`}
+                    href={t.id === "corporate" ? "/apply/corporate" : `/apply/associate?tier=${t.id}`}
                     className={`btn mt-7 ${t.featured ? "btn-primary" : "btn-outline"}`}
                   >
-                    Join as {t.name}
+                    Apply as {t.name}
                   </Link>
                 </div>
               </Reveal>
@@ -207,10 +207,10 @@ export default function MembershipPage() {
 
       <ClosingCTA
         title="Ready to join?"
-        lead="Create your account, pick your tier, and pay securely in Namibian Dollars."
+        lead="Submit an application for review. Fees are payable after BAN approves your membership."
       >
-        <Link href="/signup" className="btn btn-primary">
-          Become a Member
+        <Link href="/apply" className="btn btn-primary">
+          Apply for membership
         </Link>
         <Link href="/contact" className="btn btn-ghost">
           Ask us a question

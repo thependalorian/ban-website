@@ -4,7 +4,7 @@ Public website and membership platform for the Blockchain Association of Namibia
 
 Live: [ban-gamma-black.vercel.app](https://ban-gamma-black.vercel.app)
 
-Marketing site, membership signup (NAD, Adumo), member portal, and staff CMS/admin. Fiat-only. Virtual Assets Act compliance posture is documented in the product PRD, not implemented as a crypto product.
+Marketing site, membership applications (Corporate / Associate), signup after approval (NAD, Adumo), member portal, and staff CMS/admin. Fiat-only. Virtual Assets Act compliance posture is documented in the product PRD, not implemented as a crypto product.
 
 ## Stack
 

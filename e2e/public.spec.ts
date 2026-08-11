@@ -8,6 +8,9 @@ const pages: { path: string; h1: string | RegExp }[] = [
   { path: "/about", h1: /./ },
   { path: "/what-we-do", h1: "Six areas of work, one ecosystem" },
   { path: "/membership", h1: "Join the community shaping blockchain in Namibia" },
+  { path: "/apply", h1: "Apply for membership" },
+  { path: "/apply/corporate", h1: "Corporate membership application" },
+  { path: "/apply/associate", h1: "Associate membership application" },
   { path: "/events", h1: "Where the ecosystem comes together" },
   { path: "/news", h1: "News and updates" },
   { path: "/regulation", h1: /./ },
@@ -49,7 +52,7 @@ test("legal disclaimer present in footer (VAA compliance)", async ({ page }) => 
 });
 
 // Mobile gate (Phase 2): no horizontal scroll at 375px on key pages.
-for (const path of ["/", "/membership", "/signup"]) {
+for (const path of ["/", "/membership", "/apply", "/signup"]) {
   test(`no horizontal scroll at 375px: ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(path);

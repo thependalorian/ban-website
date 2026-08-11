@@ -68,6 +68,13 @@
 - ~~RSVP / event registration~~ — done: per-event registration form stores `event` leads with the event reference; staff triage them in admin.
 - **Performance (Lighthouse mobile)** — 68/90, below the ≥90 target; LCP down from 12.5s to ~5.6s after fixing the homepage hero, but hero background images across the site still need conversion to `next/image` (or self-hosted, pre-compressed) for a real fix. Accessibility (93) and Best Practices/SEO (100/100) already clear ≥90.
 
+**Since v1.6 — membership applications CRM (Jotform replacement):**
+- Public **Corporate** and **Associate** application forms (`/apply`, `/apply/corporate`, `/apply/associate`) replace pay-first Jotform capture. Field labels, radio/checkbox values, nationality list, authorised-representative name/position, drawn signature, and user-entered date match the live BAN Jotforms (`262221290379557`, `262223840928560`). Declaration copy matches those forms: submission does not guarantee membership; fees are payable after approval.
+- Neon tables (Wiebe): `type_definition`, `application`, `application_status_log` (immutable), `application_document`, `crm_activity`. Types and statuses are config rows, not new enums. No FK/CASCADE/triggers on the new tables. Money is `NUMERIC(15,2)` + `currency_code`. UUIDs generated in the app. Soft delete on operational rows. `org_id` on every new table.
+- Admin CRM at `/admin/applications`: filter, open a record, change status through an allowed path (logged), add notes/calls/emails, download PDF pack, print view, CSV export, convert an approved application into a pending `memberships` row.
+- Supporting documents upload to Vercel Blob as `visibility=admin` and are served only through the gated media proxy.
+- Existing `/signup` remains the **post-approval payment** path (Adumo). Marketing CTAs now point at `/apply`.
+
 ---
 
 ## 1. Executive Summary
@@ -112,6 +119,7 @@ The core value proposition is a single destination that (a) explains what BAN do
 ### In Scope — Core Functionality
 - [x] Public marketing site: Home, About, What We Do, Membership, Events, News, Incubation Hub, Partner With Us, Contact
 - [x] Membership signup flow for all 3 tiers with account creation
+- [x] Formal Corporate + Associate application forms with document upload, review CRM, PDF/print pack (v1.6)
 - [ ] Online payment collection in NAD (Adumo wired in **test mode**; live credentials + recurring-billing decision pending)
 - [ ] Automated receipts/invoices and membership confirmation email
 - [x] Digital membership certificate (auto-generated PDF)
@@ -119,7 +127,7 @@ The core value proposition is a single destination that (a) explains what BAN do
 - [x] Events system: list, detail pages, featured Summit landing page, and per-event RSVP (stored as `event` leads, triaged in admin)
 - [x] News/blog system
 - [ ] "Partner With Us" inquiry + "Contact" forms: DB capture + newsletter capture done; email notification pending
-- [x] Admin back office: members, content (incl. event/opportunity meta), payments, leads triage, media, team, overview (live counts), CSV export (members/payments/leads)
+- [x] Admin back office: members, applications CRM, content (incl. event/opportunity meta), payments, leads triage, media, team, overview (live counts), CSV export (members/payments/leads/applications)
 
 ### In Scope — Technical
 - [x] CMS for non-technical editing of events, news, and key page content
@@ -273,7 +281,7 @@ ADMIN (dashboard layout, role=admin)
 - **Primary header (marketing):** logo (links home) · Home · About ▾ (Story, Team, Values) · What We Do · Membership · Events ▾ (Upcoming, Summit) · News · Get Involved ▾ (Incubation, Partner, Contact) · **[Log in]** · **[Become a Member]** (primary pill CTA). Collapses to a daisyUI **drawer** on mobile.
 - **Footer (global):** short about + logo · columns — *Organization* (About, Team, Values, Contact), *Get Involved* (Membership, Partner, Incubation, Events), *Resources* (News, Summit, FAQ), *Legal* (Privacy, Terms, Cookies, Disclaimer) · newsletter signup · socials · reg-number + copyright · "Educational only — not financial advice" line.
 - **Portal nav (drawer):** Dashboard, My Membership, Certificate, Directory, Resources, Events, Opportunities, Settings, Log out; topbar shows avatar + tier badge.
-- **Admin nav (drawer):** Overview, Members, Payments, Content, Media, Leads, Settings.
+- **Admin nav (drawer):** Overview, Members, Applications, Payments, Content, Media, Leads, Team, Settings.
 
 ### 6A.3 Layouts (3 + auth)
 | Layout | Used by | Structure | Notes |
@@ -321,7 +329,8 @@ ADMIN (dashboard layout, role=admin)
 - **Contact:** form + email/phone/location/socials + map.
 
 ### 7.2 Membership & payments
-- Tier selection → account creation → payment → active membership.
+- **Apply → review → approve → pay → activate.** Corporate and Associate applications are captured on-site (not Jotform), stored in Neon, and reviewed in admin before any fee is due.
+- Tier selection → account creation → payment → active membership remains available at `/signup` after approval.
 - **Currency:** NAD (N$). Billing cadence configurable; recommend **annual billing** displayed alongside the monthly figure (e.g., "N$150/mo, billed N$1,800/yr") — confirm with client.
 - Auto receipt/invoice (with VAT line if BAN is VAT-registered — confirm).
 - Renewal reminders; grace period; lapsed → restricted portal access.
@@ -331,6 +340,7 @@ ADMIN (dashboard layout, role=admin)
 - Dashboard (status, renewal date, quick links), profile edit, **certificate download** (auto-generated, branded), **badge** asset, member-only **resources**, **events** with member pricing, opt-in **directory**, curated **job/opportunity board**.
 
 ### 7.4 Admin back office
+- **Applications CRM:** inbox of Corporate/Associate applications; status path `submitted → under_review → more_info | approved | rejected`; approved applications can be converted to a pending membership (fee due); immutable status log; CRM notes; document review; PDF pack and print-out; CSV export.
 - Members: search, filter by tier/status, view, edit, add manual/comp members, export CSV.
 - Content: CRUD for events, news, resources, partner logos, select page copy.
 - **Media Library:** browse/search/upload/replace/delete assets; attach to events/news/pages (§10A.5).
@@ -499,6 +509,11 @@ events        (id, slug, title, body, cover_media_id, starts_at, venue, is_summi
 news          (id, slug, title, body, cover_media_id, author, published_at, published)
 resources     (id, title, media_id, min_tier, published)
 leads         (id, type[partner|contact|incubation], name, email, message, status, created_at)
+type_definition (id, org_id, domain, code, label, sort_order, meta, deleted_at)
+application   (id, org_id, reference, type_code, status_code, contact_*, legal_name, answers jsonb, proposed_amount numeric(15,2), currency_code, deleted_at)
+application_status_log (immutable; from/to status, note, actor_id)
+application_document (application_id, media_id, type_code)
+crm_activity  (application_id, type_code, body, actor_id) — immutable notes
 media         (id, bucket, object_key, kind, owner_id, uploaded_by, mime, size_bytes,
                width, height, alt_text, visibility[public|member|tier|owner|admin],
                min_tier, status[active|quarantined|deleted], created_at)

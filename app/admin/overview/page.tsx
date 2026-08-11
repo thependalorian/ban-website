@@ -4,7 +4,7 @@ import { PageHero } from "@/components/blocks";
 import { BentoCard } from "@/components/BentoCard";
 import { Icon } from "@/components/Icon";
 import { db } from "@/lib/db";
-import { profiles, memberships, payments, leads } from "@/db/schema";
+import { profiles, memberships, payments, leads, application } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export default async function AdminOverviewPage() {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
-  const [[activeMembers], [signups30], [revenue30], recentLeads] = await Promise.all([
+  const [[activeMembers], [signups30], [revenue30], recentLeads, [openApps]] = await Promise.all([
     db.select({ n: count() }).from(memberships).where(eq(memberships.status, "active")),
     db.select({ n: count() }).from(profiles).where(gte(profiles.createdAt, thirtyDaysAgo)),
     db
@@ -29,6 +29,10 @@ export default async function AdminOverviewPage() {
       .where(gte(leads.createdAt, sevenDaysAgo))
       .orderBy(desc(leads.createdAt))
       .limit(5),
+    db
+      .select({ n: count() })
+      .from(application)
+      .where(eq(application.statusCode, "submitted")),
   ]);
 
   return (
@@ -51,6 +55,15 @@ export default async function AdminOverviewPage() {
           <BentoCard>
             <h3 className="text-lg font-semibold">New Signups (30 days)</h3>
             <p className="text-4xl font-bold">{signups30.n}</p>
+          </BentoCard>
+
+          <BentoCard>
+            <h3 className="text-lg font-semibold">Applications to review</h3>
+            <p className="text-4xl font-bold">{openApps.n}</p>
+            <div className="flex-grow" />
+            <Link href="/admin/applications" className="btn btn-sm btn-ghost -ml-2 mt-4 self-start">
+              Open applications <Icon name="arrow" size={16} />
+            </Link>
           </BentoCard>
 
           <BentoCard>

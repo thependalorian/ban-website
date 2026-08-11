@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { profiles, memberships, payments, leads } from "@/db/schema";
+import { profiles, memberships, payments, leads, application } from "@/db/schema";
 import { isAdmin } from "@/lib/authz";
 import { toCsv } from "@/lib/csv";
 import { logger } from "@/lib/logger";
@@ -9,7 +9,7 @@ import { logger } from "@/lib/logger";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Admin CSV export: /api/admin/export?entity=members|payments|leads
+// Admin CSV export: /api/admin/export?entity=members|payments|leads|applications
 export async function GET(request: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const entity = new URL(request.url).searchParams.get("entity");
@@ -68,8 +68,24 @@ export async function GET(request: Request) {
         ["Name", "Email", "Type", "Status", "Message", "Created"],
         rows.map((r) => [r.name, r.email, r.type, r.status, r.message, new Date(r.createdAt).toISOString()]),
       );
+    } else if (entity === "applications") {
+      const rows = await db.select().from(application).orderBy(desc(application.createdAt));
+      csv = toCsv(
+        ["Reference", "Type", "Status", "Name", "Email", "Organisation", "Amount", "Currency", "Created"],
+        rows.map((r) => [
+          r.reference,
+          r.typeCode,
+          r.statusCode,
+          `${r.contactFirstName} ${r.contactLastName}`,
+          r.contactEmail,
+          r.legalName,
+          r.proposedAmount,
+          r.currencyCode,
+          new Date(r.createdAt).toISOString(),
+        ]),
+      );
     } else {
-      return NextResponse.json({ error: "Unknown entity. Use members, payments, or leads." }, { status: 400 });
+      return NextResponse.json({ error: "Unknown entity. Use members, payments, leads, or applications." }, { status: 400 });
     }
 
     logger.info("admin.export", { entity });

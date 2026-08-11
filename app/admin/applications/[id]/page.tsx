@@ -1,0 +1,157 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PageHero } from "@/components/blocks";
+import {
+  getApplicationById,
+  listActivities,
+  listApplicationDocuments,
+  listStatusLog,
+} from "@/lib/applications/queries";
+import { answerRows, documentLabel, statusLabel, typeLabel } from "@/lib/applications/display";
+import type { ApplicationAnswers } from "@/lib/applications/types";
+import { ApplicationDetailClient } from "./ApplicationDetailClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminApplicationDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const row = await getApplicationById(id);
+  if (!row) notFound();
+
+  const [docs, log, activities] = await Promise.all([
+    listApplicationDocuments(row.id),
+    listStatusLog(row.id),
+    listActivities(row.id),
+  ]);
+
+  const answers = (row.answers ?? {}) as ApplicationAnswers;
+
+  return (
+    <div>
+      <PageHero
+        title={row.legalName || `${row.contactFirstName} ${row.contactLastName}`}
+        lead={`${typeLabel(row.typeCode)} application ${row.reference} · ${statusLabel(row.statusCode)}`}
+      />
+      <div className="space-y-8 p-8">
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <Link href="/admin/applications" className="btn btn-ghost btn-sm">
+            Back to list
+          </Link>
+          <a href={`/api/admin/applications/${row.id}/pdf`} className="btn btn-outline btn-sm">
+            Download PDF
+          </a>
+          <Link href={`/admin/applications/${row.id}/print`} className="btn btn-outline btn-sm">
+            Print view
+          </Link>
+        </div>
+
+        <section className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-box border border-base-300 bg-base-100 p-6">
+            <h2 className="text-lg font-semibold">Contact</h2>
+            <dl className="mt-4 grid gap-3 text-sm">
+              <Row label="Name" value={`${row.contactFirstName} ${row.contactLastName}`} />
+              <Row label="Email" value={row.contactEmail} />
+              <Row label="Phone" value={row.contactPhone ?? "—"} />
+              <Row label="Position" value={row.contactPosition ?? "—"} />
+              <Row label="Legal name" value={row.legalName ?? "—"} />
+              <Row label="Trading name" value={row.tradingName ?? "—"} />
+              <Row label="Registration" value={row.registrationNumber ?? "—"} />
+              <Row
+                label="Proposed fee"
+                value={row.proposedAmount ? `${row.currencyCode} ${row.proposedAmount}` : "—"}
+              />
+              <Row label="Signed by" value={row.signedName ?? "—"} />
+              {answers.signatureDataUrl ? (
+                <div className="grid gap-1 sm:grid-cols-[12rem_1fr]">
+                  <dt className="font-medium text-base-content/70">Signature</dt>
+                  <dd>
+                    <img
+                      src={answers.signatureDataUrl}
+                      alt="Applicant signature"
+                      className="h-[72px] w-[196px] border border-base-300 bg-base-100 object-contain"
+                    />
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </div>
+
+          <ApplicationDetailClient
+            id={row.id}
+            statusCode={row.statusCode}
+            hasMembership={!!row.membershipId}
+          />
+        </section>
+
+        <section className="rounded-box border border-base-300 bg-base-100 p-6">
+          <h2 className="text-lg font-semibold">Application details</h2>
+          <dl className="mt-4 grid gap-3 text-sm">
+            {answerRows(row.typeCode, answers).map((item) => (
+              <Row key={item.label} label={item.label} value={item.value} />
+            ))}
+          </dl>
+        </section>
+
+        <section className="rounded-box border border-base-300 bg-base-100 p-6">
+          <h2 className="text-lg font-semibold">Documents</h2>
+          {docs.length === 0 ? (
+            <p className="mt-3 text-sm text-base-content/70">No documents attached.</p>
+          ) : (
+            <ul className="mt-4 space-y-2 text-sm">
+              {docs.map((d) => (
+                <li key={d.id}>
+                  <a href={`/api/media/${d.mediaId}`} className="link link-primary">
+                    {documentLabel(d.typeCode, row.typeCode)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-box border border-base-300 bg-base-100 p-6">
+            <h2 className="text-lg font-semibold">Status history</h2>
+            <ol className="mt-4 space-y-3 text-sm">
+              {log.map((entry) => (
+                <li key={entry.id}>
+                  <div className="font-medium">{statusLabel(entry.toStatusCode)}</div>
+                  <div className="text-base-content/70">
+                    {entry.fromStatusCode ? `${statusLabel(entry.fromStatusCode)} → ` : ""}
+                    {new Date(entry.createdAt).toLocaleString("en-NA")}
+                  </div>
+                  {entry.note ? <div className="mt-1">{entry.note}</div> : null}
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="rounded-box border border-base-300 bg-base-100 p-6">
+            <h2 className="text-lg font-semibold">CRM notes</h2>
+            <ul className="mt-4 space-y-3 text-sm">
+              {activities.map((a) => (
+                <li key={a.id}>
+                  <div className="font-medium capitalize">{a.typeCode}</div>
+                  <div className="text-base-content/70">{new Date(a.createdAt).toLocaleString("en-NA")}</div>
+                  <p className="mt-1 whitespace-pre-wrap">{a.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid gap-1 sm:grid-cols-[12rem_1fr]">
+      <dt className="font-medium text-base-content/70">{label}</dt>
+      <dd className="whitespace-pre-wrap">{value}</dd>
+    </div>
+  );
+}

@@ -27,7 +27,7 @@ export function DashboardLayout({ children, navItems, avatarUrl, userLabel }: Da
     <div className="drawer lg:drawer-open">
       <input id="dash-drawer" type="checkbox" className="drawer-toggle" />
       <div className="drawer-content flex flex-col">
-        <div className="navbar sticky top-0 z-30 border-b border-base-200 bg-base-100/80 backdrop-blur lg:hidden">
+        <div className="navbar sticky top-0 z-30 border-b border-base-200 bg-base-100/80 backdrop-blur print:hidden lg:hidden">
           <div className="flex-none">
             <label htmlFor="dash-drawer" className="btn btn-square btn-ghost">
               <Icon name="menu" />
@@ -40,7 +40,7 @@ export function DashboardLayout({ children, navItems, avatarUrl, userLabel }: Da
         </div>
         <main className="flex-1">{children}</main>
       </div>
-      <div className="drawer-side">
+      <div className="drawer-side print:hidden">
         <label htmlFor="dash-drawer" className="drawer-overlay"></label>
         <div className="flex min-h-full w-80 flex-col bg-base-200 text-base-content">
           <div className="p-4">

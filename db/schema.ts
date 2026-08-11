@@ -7,8 +7,13 @@ import {
   boolean,
   jsonb,
   pgEnum,
+  numeric,
+  char,
+  index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
+import { BAN_ORG_ID } from "@/lib/applications/tenant";
 
 export const roleEnum = pgEnum("role", ["member", "admin"]);
 export const tierEnum = pgEnum("tier", ["student", "individual", "corporate"]);
@@ -148,6 +153,124 @@ export const partners = pgTable("partners", {
   logoMediaId: uuid("logo_media_id").references(() => media.id, { onDelete: "set null" }),
   sortOrder: integer("sort_order").notNull().default(0),
 });
+
+// Membership applications CRM (Wiebe: types as rows, status log, no FK/CASCADE).
+
+export const typeDefinition = pgTable(
+  "type_definition",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().default(BAN_ORG_ID),
+    domain: text("domain").notNull(),
+    code: text("code").notNull(),
+    label: text("label").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    meta: jsonb("meta").notNull().default({}),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("type_definition_org_domain_code_alive")
+      .on(t.orgId, t.domain, t.code)
+      .where(sql`${t.deletedAt} is null`),
+    index("type_definition_org_domain_alive")
+      .on(t.orgId, t.domain)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);
+
+export const application = pgTable(
+  "application",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().default(BAN_ORG_ID),
+    reference: text("reference").notNull(),
+    typeCode: text("type_code").notNull(),
+    statusCode: text("status_code").notNull(),
+    contactFirstName: text("contact_first_name").notNull(),
+    contactLastName: text("contact_last_name").notNull(),
+    contactEmail: text("contact_email").notNull(),
+    contactPhone: text("contact_phone"),
+    contactPosition: text("contact_position"),
+    legalName: text("legal_name"),
+    tradingName: text("trading_name"),
+    registrationNumber: text("registration_number"),
+    answers: jsonb("answers").notNull().default({}),
+    declarationAccepted: boolean("declaration_accepted").notNull().default(false),
+    signedName: text("signed_name"),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+    profileId: uuid("profile_id"),
+    membershipId: uuid("membership_id"),
+    proposedAmount: numeric("proposed_amount", { precision: 15, scale: 2 }),
+    currencyCode: char("currency_code", { length: 3 }).notNull().default("NAD"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("application_org_reference_alive")
+      .on(t.orgId, t.reference)
+      .where(sql`${t.deletedAt} is null`),
+    index("application_org_status_alive")
+      .on(t.orgId, t.statusCode)
+      .where(sql`${t.deletedAt} is null`),
+    index("application_org_type_alive")
+      .on(t.orgId, t.typeCode)
+      .where(sql`${t.deletedAt} is null`),
+    index("application_org_created_alive")
+      .on(t.orgId, t.createdAt)
+      .where(sql`${t.deletedAt} is null`),
+    index("application_org_email_alive")
+      .on(t.orgId, t.contactEmail)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);
+
+export const applicationStatusLog = pgTable(
+  "application_status_log",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().default(BAN_ORG_ID),
+    applicationId: uuid("application_id").notNull(),
+    fromStatusCode: text("from_status_code"),
+    toStatusCode: text("to_status_code").notNull(),
+    note: text("note"),
+    actorId: uuid("actor_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("application_status_log_org_app").on(t.orgId, t.applicationId, t.createdAt)],
+);
+
+export const applicationDocument = pgTable(
+  "application_document",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().default(BAN_ORG_ID),
+    applicationId: uuid("application_id").notNull(),
+    mediaId: uuid("media_id").notNull(),
+    typeCode: text("type_code").notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("application_document_org_app_alive")
+      .on(t.orgId, t.applicationId)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);
+
+export const crmActivity = pgTable(
+  "crm_activity",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().default(BAN_ORG_ID),
+    applicationId: uuid("application_id").notNull(),
+    typeCode: text("type_code").notNull(),
+    body: text("body").notNull(),
+    actorId: uuid("actor_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("crm_activity_org_app").on(t.orgId, t.applicationId, t.createdAt)],
+);
 
 // RELATIONS
 
