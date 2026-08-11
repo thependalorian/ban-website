@@ -1,0 +1,7 @@
+<svg width="400" height="100" viewBox="0 0 400 100" xmlns="http://www.w3.org/2000/svg" font-family="Montserrat, sans-serif" font-weight="800" text-transform="uppercase">
+  <style>
+    .white { fill: #FFFFFF; }
+  </style>
+  <text x="0" y="40" class="white" font-size="32" letter-spacing="0.06em">Blockchain Association</text>
+  <text x="0" y="80" class="white" font-size="32" letter-spacing="0.06em">of Namibia</text>
+</svg>

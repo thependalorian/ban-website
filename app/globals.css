@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+@plugin "@tailwindcss/typography";
+
+/* Light mode only: neutralise any residual `dark:` utilities (never matches). */
+@custom-variant dark (&:where([data-theme="ban-dark"] *));
+
+@plugin "daisyui" {
+  themes: ban --default;
+}
+
+/* Light theme — brand electric blue on a cool near-white base */
+@plugin "daisyui/theme" {
+  name: "ban";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f4f5fb;
+  --color-base-300: #e6e8f6;
+  --color-base-content: #16162a;
+  --color-primary: #1e1ef5;
+  --color-primary-content: #ffffff;
+  --color-secondary: #a9b4f5;
+  --color-secondary-content: #12122c;
+  --color-accent: #1e1ef5;
+  --color-accent-content: #ffffff;
+  --color-neutral: #17172a;
+  --color-neutral-content: #f4f5fb;
+  --color-info: #2563eb;
+  --color-info-content: #ffffff;
+  --color-success: #16a34a;
+  --color-success-content: #ffffff;
+  --color-warning: #b45309;
+  --color-warning-content: #ffffff;
+  --color-error: #dc2626;
+  --color-error-content: #ffffff;
+  --radius-selector: 2rem;
+  --radius-field: 0.6rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+
+:root {
+  --font-sans: var(--font-ban-display), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-ban-display), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ban-mono), ui-monospace, monospace;
+  --ban-blue: #1e1ef5;
+  --ban-lavender: #a9b4f5;
+  --ban-charcoal: #2b2b2b;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* House standard: iOS pill buttons as the default */
+.btn {
+  border-radius: 9999px;
+}
+
+/* Logo-aligned display type — headings and wordmark */
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Small uppercase label used sparingly (eyebrow budget enforced in markup) */
+.label-mono,
+.ban-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ban-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-base-300);
+  background-color: var(--color-base-100);
+  padding: 0.25rem 0.75rem;
+  color: var(--color-primary);
+}
+
+/* Logo wordmark stack — mirrors raster lockup typography */
+.ban-wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.ban-wordmark-line {
+  display: block;
+  color: var(--ban-charcoal);
+}
+
+.ban-wordmark-accent {
+  display: block;
+  color: var(--color-primary);
+}
+
+/* Standard marketing section rhythm */
+.ban-section {
+  padding-top: 5rem;
+  padding-bottom: 5rem;
+}
+
+@media (min-width: 768px) {
+  .ban-section {
+    padding-top: 7rem;
+    padding-bottom: 7rem;
+  }
+}
+
+.ban-section-sm {
+  padding-top: 4rem;
+  padding-bottom: 4rem;
+}
+
+@media (min-width: 768px) {
+  .ban-section-sm {
+    padding-top: 5rem;
+    padding-bottom: 5rem;
+  }
+}
+
+/* Subtle brand grid used behind the hero only */
+.brand-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklch, var(--color-base-content) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklch, var(--color-base-content) 6%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 60% at 70% 20%, #000 40%, transparent 100%);
+}
