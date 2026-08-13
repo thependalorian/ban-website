@@ -1,31 +1,24 @@
-import { describe, it, expect } from "vitest";
-import { tierRank, tierAtLeast } from "@/lib/tiers";
+import { describe, expect, it } from "vitest";
+import { FALLBACK_PLANS, planAtLeast, planRank } from "@/lib/memberships/plans";
 
-describe("tierRank", () => {
-  it("ranks tiers in order", () => {
-    expect(tierRank("student")).toBeLessThan(tierRank("individual"));
-    expect(tierRank("individual")).toBeLessThan(tierRank("corporate"));
+describe("planRank", () => {
+  it("ranks plans by sort order", () => {
+    expect(planRank(FALLBACK_PLANS, "associate_student")).toBeLessThan(planRank(FALLBACK_PLANS, "associate_standard"));
   });
 
-  it("ranks unknown/absent tiers as 0", () => {
-    expect(tierRank(undefined)).toBe(0);
-    expect(tierRank(null)).toBe(0);
-    expect(tierRank("vip")).toBe(0);
+  it("ranks unknown/absent plans as 0", () => {
+    expect(planRank(FALLBACK_PLANS, undefined)).toBe(0);
   });
 });
 
-describe("tierAtLeast", () => {
-  it("passes when no minimum is required", () => {
-    expect(tierAtLeast(undefined, null)).toBe(true);
+describe("planAtLeast", () => {
+  it("allows access when no minimum is set", () => {
+    expect(planAtLeast(FALLBACK_PLANS, undefined, null)).toBe(true);
   });
 
-  it("enforces the minimum tier", () => {
-    expect(tierAtLeast("student", "corporate")).toBe(false);
-    expect(tierAtLeast("corporate", "student")).toBe(true);
-    expect(tierAtLeast("individual", "individual")).toBe(true);
-  });
-
-  it("fails users with no tier when a minimum exists", () => {
-    expect(tierAtLeast(null, "student")).toBe(false);
+  it("compares plan sort order", () => {
+    expect(planAtLeast(FALLBACK_PLANS, "corporate_standard", "associate_student")).toBe(true);
+    expect(planAtLeast(FALLBACK_PLANS, "associate_student", "corporate_standard")).toBe(false);
+    expect(planAtLeast(FALLBACK_PLANS, "associate_standard", "associate_standard")).toBe(true);
   });
 });

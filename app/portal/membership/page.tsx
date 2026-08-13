@@ -8,12 +8,6 @@ import { loadMembership } from "@/lib/account";
 
 export const dynamic = "force-dynamic";
 
-const tierLabel: Record<string, string> = {
-  student: "Student",
-  individual: "Individual",
-  corporate: "Corporate",
-};
-
 async function paymentRows(profileId: string) {
   try {
     const rows = await db
@@ -53,7 +47,7 @@ export default async function PortalMembershipPage() {
             <h3 className="text-lg font-semibold">Current plan</h3>
             <p className="mt-2 text-base-content/70">
               {membership ? (
-                <>You are on the <span className="font-semibold text-primary">{tierLabel[membership.tier] ?? membership.tier}</span> plan.</>
+                <>You are on the <span className="font-semibold text-primary">{membership.planLabel}</span> plan.</>
               ) : (
                 <>You do not have an active plan yet.</>
               )}

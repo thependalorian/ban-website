@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { PageHero } from "@/components/blocks";
 import { ContentEditor } from "@/components/ContentEditor";
 import { db } from "@/lib/db";
@@ -9,7 +9,11 @@ export const dynamic = "force-dynamic";
 
 export default async function EditContentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [row] = await db.select().from(content).where(eq(content.id, id)).limit(1);
+  const [row] = await db
+    .select()
+    .from(content)
+    .where(and(eq(content.id, id), isNull(content.deletedAt)))
+    .limit(1);
   if (!row) notFound();
 
   let cover = null as { id: string; url: string; altText?: string | null } | null;

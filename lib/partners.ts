@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { partners, media } from "@/db/schema";
 
@@ -9,7 +9,7 @@ export type Partner = {
   logoUrl: string | null;
 };
 
-// Partner organisations from the partners table (logo via media), ordered for display.
+/** Partner organisations from the partners table (logo via media), ordered for display. */
 export async function listPartners(): Promise<Partner[]> {
   const rows = await db
     .select({
@@ -20,6 +20,7 @@ export async function listPartners(): Promise<Partner[]> {
     })
     .from(partners)
     .leftJoin(media, eq(partners.logoMediaId, media.id))
+    .where(isNull(partners.deletedAt))
     .orderBy(asc(partners.sortOrder), asc(partners.name));
   return rows;
 }

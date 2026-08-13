@@ -181,10 +181,25 @@ export function MembershipApplicationForm({ typeCode, defaultPersona, catalog = 
     }
   }
 
+  const [step, setStep] = useState(0);
+  const stepLabels = ["About you", "Documents", "Declaration"];
+
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-8">
       <input type="text" name="website_url" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
+      <ol className="flex flex-wrap gap-2 text-xs">
+        {stepLabels.map((label, i) => (
+          <li
+            key={label}
+            className={`rounded-full px-3 py-1 ${i === step ? "bg-primary text-primary-content" : i < step ? "bg-success/20 text-success" : "bg-base-200 text-base-content/60"}`}
+          >
+            {i + 1}. {label}
+          </li>
+        ))}
+      </ol>
+
+      <div className={step === 0 ? "grid gap-8" : "hidden"}>
       {typeCode === "corporate" ? (
         <CorporateFields
           catalog={catalog}
@@ -209,7 +224,53 @@ export function MembershipApplicationForm({ typeCode, defaultPersona, catalog = 
           onToggleParticipation={(code) => toggle(participation, code, setParticipation)}
         />
       )}
+        <button type="button" className="btn btn-primary sticky bottom-4 z-10 shadow-lg" onClick={() => setStep(1)}>
+          Continue to documents
+        </button>
+      </div>
 
+      <div className={step === 1 ? "grid gap-8" : "hidden"}>
+      <fieldset id="documents" tabIndex={-1} className="grid gap-4">
+        <legend className="text-lg font-semibold">{applicationCopy.form.documents}</legend>
+        <p className="text-sm text-base-content/70">{applicationCopy.fileHint}</p>
+        {docs.map((kind) => {
+          const required = isRequiredDocument(typeCode, kind);
+          const label = documentLabel(typeCode, kind);
+          return (
+            <div key={kind} className="grid gap-2">
+              <label htmlFor={`doc_${kind}`} className="text-sm font-medium">
+                {label}
+                {required ? applicationCopy.form.requiredSuffix : applicationCopy.form.optionalSuffix}
+              </label>
+              <input
+                id={`doc_${kind}`}
+                name={`doc_${kind}`}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                className={`file-input file-input-bordered w-full ${errors.documents ? "file-input-error" : ""}`}
+                required={required && step === 1}
+                aria-invalid={!!errors.documents}
+              />
+            </div>
+          );
+        })}
+        {errors.documents ? (
+          <p role="alert" className="text-sm text-error">
+            {errors.documents}
+          </p>
+        ) : null}
+      </fieldset>
+        <div className="sticky bottom-4 z-10 flex flex-wrap gap-2">
+          <button type="button" className="btn btn-ghost" onClick={() => setStep(0)}>
+            Back
+          </button>
+          <button type="button" className="btn btn-primary shadow-lg" onClick={() => setStep(2)}>
+            Continue to declaration
+          </button>
+        </div>
+      </div>
+
+      <div className={step === 2 ? "grid gap-8" : "hidden"}>
       <fieldset className="grid gap-4">
         <legend className="text-lg font-semibold">{applicationCopy.form.declaration}</legend>
         <p className="text-sm leading-relaxed text-base-content/80">{applicationCopy.declarationIntro}</p>
@@ -231,7 +292,7 @@ export function MembershipApplicationForm({ typeCode, defaultPersona, catalog = 
             type="checkbox"
             name="declarationAccepted"
             className={`checkbox checkbox-primary ${errors.declarationAccepted ? "checkbox-error" : ""}`}
-            required
+            required={step === 2}
             aria-invalid={!!errors.declarationAccepted}
           />
           <span className="label-text">{applicationCopy.form.confirmDeclaration}</span>
@@ -246,10 +307,10 @@ export function MembershipApplicationForm({ typeCode, defaultPersona, catalog = 
           <div className="grid gap-4">
             <p className="text-sm font-semibold">{applicationCopy.form.authorisedRep}</p>
             <div className="grid gap-4 md:grid-cols-2">
-              <TextField name="signatoryFirstName" label={applicationCopy.form.firstName} autoComplete="given-name" required error={errors.signatoryFirstName} />
-              <TextField name="signatoryLastName" label={applicationCopy.form.lastName} autoComplete="family-name" required error={errors.signatoryLastName} />
+              <TextField name="signatoryFirstName" label={applicationCopy.form.firstName} autoComplete="given-name" required={step === 2} error={errors.signatoryFirstName} />
+              <TextField name="signatoryLastName" label={applicationCopy.form.lastName} autoComplete="family-name" required={step === 2} error={errors.signatoryLastName} />
             </div>
-            <TextField name="signatoryPosition" label={applicationCopy.form.position} autoComplete="organization-title" required error={errors.signatoryPosition} />
+            <TextField name="signatoryPosition" label={applicationCopy.form.position} autoComplete="organization-title" required={step === 2} error={errors.signatoryPosition} />
           </div>
         ) : null}
 
@@ -258,39 +319,8 @@ export function MembershipApplicationForm({ typeCode, defaultPersona, catalog = 
           onChange={setSignatureDataUrl}
           error={errors.signatureDataUrl}
         />
-        <TextField name="signedDate" label={applicationCopy.form.signedDate} type="date" required defaultValue={todayIso()} error={errors.signedDate} />
+        <TextField name="signedDate" label={applicationCopy.form.signedDate} type="date" required={step === 2} defaultValue={todayIso()} error={errors.signedDate} />
         <p className="text-xs leading-relaxed text-base-content/70">{applicationCopy.notFinancialAdvice}</p>
-      </fieldset>
-
-      <fieldset id="documents" tabIndex={-1} className="grid gap-4">
-        <legend className="text-lg font-semibold">{applicationCopy.form.documents}</legend>
-        <p className="text-sm text-base-content/70">{applicationCopy.fileHint}</p>
-        {docs.map((kind) => {
-          const required = isRequiredDocument(typeCode, kind);
-          const label = documentLabel(typeCode, kind);
-          return (
-            <div key={kind} className="grid gap-2">
-              <label htmlFor={`doc_${kind}`} className="text-sm font-medium">
-                {label}
-                {required ? applicationCopy.form.requiredSuffix : applicationCopy.form.optionalSuffix}
-              </label>
-              <input
-                id={`doc_${kind}`}
-                name={`doc_${kind}`}
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-                className={`file-input file-input-bordered w-full ${errors.documents ? "file-input-error" : ""}`}
-                required={required}
-                aria-invalid={!!errors.documents}
-              />
-            </div>
-          );
-        })}
-        {errors.documents ? (
-          <p role="alert" className="text-sm text-error">
-            {errors.documents}
-          </p>
-        ) : null}
       </fieldset>
 
       {submitError && (
@@ -300,9 +330,15 @@ export function MembershipApplicationForm({ typeCode, defaultPersona, catalog = 
         </div>
       )}
 
-      <button type="submit" className="btn btn-primary" disabled={submitting}>
+        <div className="sticky bottom-4 z-10 flex flex-wrap gap-2">
+          <button type="button" className="btn btn-ghost" onClick={() => setStep(1)}>
+            Back
+          </button>
+      <button type="submit" className="btn btn-primary shadow-lg" disabled={submitting}>
         {submitting ? <span className="loading loading-spinner loading-sm" /> : applicationCopy.form.submit}
       </button>
+        </div>
+      </div>
     </form>
   );
 }

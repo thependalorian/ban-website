@@ -3,17 +3,12 @@ import { PageHero } from "@/components/blocks";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/Icon";
 import { listDirectory } from "@/lib/members";
+import { loadMembershipPlans, planLabel } from "@/lib/memberships/plans";
 
 export const dynamic = "force-dynamic";
 
-const tierLabel: Record<string, string> = {
-  student: "Student",
-  individual: "Individual",
-  corporate: "Corporate",
-};
-
 export default async function PortalDirectoryPage() {
-  const members = await listDirectory();
+  const [members, plans] = await Promise.all([listDirectory(), loadMembershipPlans()]);
 
   return (
     <div>
@@ -49,7 +44,7 @@ export default async function PortalDirectoryPage() {
                     <p className="truncate text-sm text-base-content/60">{m.org}</p>
                   ) : null}
                   <span className="mt-1 inline-block rounded-full bg-base-200 px-2 py-0.5 text-xs font-medium text-base-content/70">
-                    {tierLabel[m.tier] ?? m.tier}
+                    {planLabel(plans, m.planCode)}
                   </span>
                 </div>
               </div>

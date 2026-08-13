@@ -7,6 +7,7 @@ import { Faq } from "@/components/ui/Faq";
 import { PartnerWall } from "@/components/PartnerWall";
 import { applicationCopy } from "@/lib/copy/applications";
 import { MembershipPathCards } from "@/components/features/applications/MembershipPathCards";
+import { publishedPlans, loadMembershipPlans } from "@/lib/memberships/plans";
 
 export const metadata: Metadata = {
   title: "Membership",
@@ -57,8 +58,8 @@ const faqs = [
     a: "Yes. Corporate membership includes multiple staff seats for training programmes and events under a single membership.",
   },
   {
-    q: "Can I upgrade my tier later?",
-    a: "Yes. You can move between tiers as your involvement grows. Speak to our team and we will adjust your membership.",
+    q: "Can I change my membership plan later?",
+    a: "Yes. Speak to our team if your involvement changes — BAN can assign a different membership plan.",
   },
   {
     q: "Is there support for students who cannot pay?",
@@ -66,7 +67,9 @@ const faqs = [
   },
 ];
 
-export default function MembershipPage() {
+export default async function MembershipPage() {
+  const plans = publishedPlans(await loadMembershipPlans());
+
   return (
     <>
       <PageHero
@@ -81,7 +84,7 @@ export default function MembershipPage() {
       <Section>
         <Container>
           <div id="scholarship">
-            <MembershipPathCards detailed />
+            <MembershipPathCards plans={plans} detailed />
           </div>
           <p className="mt-4 max-w-3xl text-xs leading-relaxed text-base-content/70">
             A limited number of scholarships cover student membership for those who cannot otherwise

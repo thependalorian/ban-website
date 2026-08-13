@@ -16,14 +16,13 @@ export type MediaRow = {
   width: number | null;
   height: number | null;
   visibility: string;
-  minTier: string | null;
+  minPlanCode: string | null;
   createdAt: string | null;
   usedBy: { label: string; href?: string }[];
 };
 
 const KINDS = ["image", "cover", "logo", "avatar", "resource", "gallery"];
 const VIS = ["public", "member", "tier", "admin"];
-const TIERS = ["student", "individual", "corporate"];
 
 function fmtSize(n: number | null) {
   if (!n) return "—";
@@ -55,10 +54,12 @@ export function MediaClient({
   initialData,
   totalPages,
   currentPage,
+  planOptions,
 }: {
   initialData: MediaRow[];
   totalPages: number;
   currentPage: number;
+  planOptions: { code: string; label: string }[];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -182,16 +183,33 @@ export function MediaClient({
       )}
 
       <UploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
-      {editing && <EditModal item={editing} onClose={() => setEditing(null)} onSaved={() => router.refresh()} />}
+      {editing && (
+        <EditModal
+          item={editing}
+          planOptions={planOptions}
+          onClose={() => setEditing(null)}
+          onSaved={() => router.refresh()}
+        />
+      )}
     </div>
   );
 }
 
-function EditModal({ item, onClose, onSaved }: { item: MediaRow; onClose: () => void; onSaved: () => void }) {
+function EditModal({
+  item,
+  planOptions,
+  onClose,
+  onSaved,
+}: {
+  item: MediaRow;
+  planOptions: { code: string; label: string }[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const [alt, setAlt] = useState(item.altText ?? "");
   const [kind, setKind] = useState(item.kind);
   const [vis, setVis] = useState(item.visibility);
-  const [tier, setTier] = useState(item.minTier ?? "student");
+  const [planCode, setPlanCode] = useState(item.minPlanCode ?? planOptions[0]?.code ?? "");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const replaceRef = useRef<HTMLInputElement>(null);
@@ -203,7 +221,7 @@ function EditModal({ item, onClose, onSaved }: { item: MediaRow; onClose: () => 
     const res = await fetch(proxy, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ altText: alt, kind, visibility: vis, minTier: vis === "tier" ? tier : null }),
+      body: JSON.stringify({ altText: alt, kind, visibility: vis, minPlanCode: vis === "tier" ? planCode : null }),
     });
     setBusy(false);
     if (res.ok) {
@@ -284,9 +302,13 @@ function EditModal({ item, onClose, onSaved }: { item: MediaRow; onClose: () => 
             </label>
             {vis === "tier" && (
               <label className="grid gap-1.5 text-sm">
-                <span className="font-medium">Minimum tier</span>
-                <select className="select select-bordered" value={tier} onChange={(e) => setTier(e.target.value)}>
-                  {TIERS.map((t) => <option key={t}>{t}</option>)}
+                <span className="font-medium">Minimum plan</span>
+                <select className="select select-bordered" value={planCode} onChange={(e) => setPlanCode(e.target.value)}>
+                  {planOptions.map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {p.label}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}

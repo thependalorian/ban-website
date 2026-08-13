@@ -8,7 +8,7 @@ test("signup rate limiter returns 429 under rapid fire", async ({ request }) => 
   const statuses: number[] = [];
   for (let i = 0; i < 8; i++) {
     const res = await request.post("/api/signup", {
-      data: { tier: { id: "invalid" }, fullName: "", email: "bad", password: "x" },
+      data: { fullName: "", email: "bad", password: "x" },
     });
     statuses.push(res.status());
   }

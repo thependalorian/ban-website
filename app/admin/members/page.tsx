@@ -1,27 +1,67 @@
-import Link from "next/link";
-import { eq } from "drizzle-orm";
 import { PageHero } from "@/components/blocks";
 import { Icon } from "@/components/Icon";
 import { db } from "@/lib/db";
 import { memberships, profiles } from "@/db/schema";
+import { loadMembershipPlans, planLabel } from "@/lib/memberships/plans";
 import { logger } from "@/lib/logger";
+import { desc, eq } from "drizzle-orm";
+import { MembersClient } from "./MembersClient";
 
 export const dynamic = "force-dynamic";
 
-async function getMembers() {
+async function getMembersByProfile() {
   try {
-    return await db
+    const rows = await db
       .select({
-        id: profiles.id,
+        profileId: profiles.id,
         name: profiles.fullName,
         email: profiles.email,
-        membershipId: memberships.id,
-        tier: memberships.tier,
+        planCode: memberships.planCode,
         status: memberships.status,
+        seatCount: memberships.seatCount,
+        createdAt: memberships.createdAt,
       })
       .from(memberships)
       .leftJoin(profiles, eq(memberships.profileId, profiles.id))
-      .orderBy(memberships.createdAt);
+      .orderBy(desc(memberships.createdAt));
+
+    const byProfile = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        email: string;
+        planCode: string;
+        status: string;
+        seatCount: number;
+        membershipCount: number;
+      }
+    >();
+
+    for (const row of rows) {
+      if (!row.profileId) continue;
+      const existing = byProfile.get(row.profileId);
+      if (!existing) {
+        byProfile.set(row.profileId, {
+          id: row.profileId,
+          name: row.name ?? "—",
+          email: row.email ?? "—",
+          planCode: row.planCode,
+          status: row.status,
+          seatCount: row.seatCount,
+          membershipCount: 1,
+        });
+      } else {
+        existing.membershipCount += 1;
+        // Prefer active membership for display
+        if (row.status === "active" && existing.status !== "active") {
+          existing.planCode = row.planCode;
+          existing.status = row.status;
+          existing.seatCount = row.seatCount;
+        }
+      }
+    }
+    return [...byProfile.values()];
   } catch (error) {
     logger.error("admin.members.query_failed", { error: String(error) });
     return [];
@@ -29,7 +69,7 @@ async function getMembers() {
 }
 
 export default async function AdminMembersPage() {
-  const rows = await getMembers();
+  const [rows, plans] = await Promise.all([getMembersByProfile(), loadMembershipPlans()]);
 
   return (
     <div>
@@ -40,40 +80,12 @@ export default async function AdminMembersPage() {
             <Icon name="download" size={16} /> Export CSV
           </a>
         </div>
-        {rows.length > 0 ? (
-          <div className="overflow-x-auto rounded-box border border-base-300">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Tier</th>
-                  <th>Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.membershipId}>
-                    <td>{row.name ?? "—"}</td>
-                    <td>{row.email ?? "—"}</td>
-                    <td>{row.tier}</td>
-                    <td>{row.status}</td>
-                    <td>
-                      {row.id ? (
-                        <Link href={`/admin/members/${row.id}`} className="link link-primary">
-                          Open 360
-                        </Link>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-base-content/60">No members yet. Approved applications will appear here after convert.</p>
-        )}
+        <MembersClient
+          initial={rows.map((r) => ({
+            ...r,
+            planLabel: planLabel(plans, r.planCode),
+          }))}
+        />
       </div>
     </div>
   );

@@ -12,7 +12,7 @@ const styles = StyleSheet.create({
 export function ReceiptPdf(props: {
   reference: string;
   memberName: string;
-  tier: string;
+  planLabel: string;
   amountNad: number;
   paidAt: string;
 }) {
@@ -30,8 +30,8 @@ export function ReceiptPdf(props: {
           <Text style={styles.value}>{props.memberName}</Text>
         </View>
         <View style={styles.row}>
-          <Text style={styles.label}>Fee band</Text>
-          <Text style={styles.value}>{props.tier}</Text>
+          <Text style={styles.label}>Plan</Text>
+          <Text style={styles.value}>{props.planLabel}</Text>
         </View>
         <View style={styles.row}>
           <Text style={styles.label}>Amount</Text>

@@ -16,7 +16,7 @@ export default async function AdminOverviewPage() {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
-  const [[activeMembers], [signups30], [revenue30], recentLeads, [openApps]] = await Promise.all([
+  const [[activeMembers], [signups30], [revenue30], recentLeads, [openApps], [awaitingPlan]] = await Promise.all([
     db.select({ n: count() }).from(memberships).where(eq(memberships.status, "active")),
     db.select({ n: count() }).from(profiles).where(gte(profiles.createdAt, thirtyDaysAgo)),
     db
@@ -35,6 +35,16 @@ export default async function AdminOverviewPage() {
       .where(
         and(
           inArray(application.statusCode, ["submitted", "under_review", "more_info"]),
+          isNull(application.deletedAt),
+        ),
+      ),
+    db
+      .select({ n: count() })
+      .from(application)
+      .where(
+        and(
+          inArray(application.statusCode, ["approved", "fee_due"]),
+          isNull(application.planCode),
           isNull(application.deletedAt),
         ),
       ),
@@ -66,8 +76,17 @@ export default async function AdminOverviewPage() {
             <h3 className="text-lg font-semibold">Applications to review</h3>
             <p className="text-4xl font-bold">{openApps.n}</p>
             <div className="flex-grow" />
-            <Link href="/admin/applications" className="btn btn-sm btn-ghost -ml-2 mt-4 self-start">
+            <Link href="/admin/applications?view=under_review" className="btn btn-sm btn-ghost -ml-2 mt-4 self-start">
               Open applications <Icon name="arrow" size={16} />
+            </Link>
+          </BentoCard>
+
+          <BentoCard>
+            <h3 className="text-lg font-semibold">Awaiting plan assignment</h3>
+            <p className="text-4xl font-bold">{awaitingPlan.n}</p>
+            <div className="flex-grow" />
+            <Link href="/admin/applications?view=awaiting_plan" className="btn btn-sm btn-ghost -ml-2 mt-4 self-start">
+              Set membership offers <Icon name="arrow" size={16} />
             </Link>
           </BentoCard>
 

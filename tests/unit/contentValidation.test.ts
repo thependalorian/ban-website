@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateContentFields, slugify, CONTENT_TYPES } from "@/lib/contentValidation";
+import { validateContentFields, CONTENT_TYPES } from "@/lib/contentValidation";
+import { slugify } from "@/lib/slugify";
 
 // Only non-DB branches are exercised here; the coverMediaId existence check
 // hits Neon and is covered by e2e.
@@ -36,11 +37,15 @@ describe("validateContentFields", () => {
     expect(bad.error).toMatch(/applyUrl/);
 
     const ok = await validateContentFields(
-      { meta: { location: "Windhoek", applyUrl: "https://jobs.example.com", evil: "x" } },
+      { meta: { location: "Windhoek", applyUrl: "https://jobs.example.com", timing: "past", evil: "x" } },
       KEYS,
     );
     expect(ok.error).toBeUndefined();
-    expect(ok.patch.meta).toEqual({ location: "Windhoek", applyUrl: "https://jobs.example.com" });
+    expect(ok.patch.meta).toEqual({
+      location: "Windhoek",
+      applyUrl: "https://jobs.example.com",
+      timing: "past",
+    });
   });
 
   it("only processes requested keys", async () => {

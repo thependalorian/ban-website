@@ -36,12 +36,13 @@ for (const p of pages) {
   });
 }
 
-test("homepage shows facts band, pillars, tiers, and summit band", async ({ page }) => {
+test("homepage shows facts band, pillars, membership paths, and summit band", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Programme pillars, from education to incubation")).toBeVisible();
   await expect(page.getByRole("heading", { name: "What we do" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Find your place in the ecosystem" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "The Namibia Blockchain Summit" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Apply as Associate|Apply as Corporate/i }).first()).toBeVisible();
 });
 
 test("legal disclaimer present in footer (VAA compliance)", async ({ page }) => {

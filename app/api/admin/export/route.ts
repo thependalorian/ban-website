@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { profiles, memberships, payments, leads, application } from "@/db/schema";
 import { isAdmin } from "@/lib/authz";
 import { toCsv } from "@/lib/csv";
+import { loadMembershipPlans, planLabel } from "@/lib/memberships/plans";
 import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
@@ -16,12 +17,13 @@ export async function GET(request: Request) {
   try {
     let csv: string;
     if (entity === "members") {
+      const plans = await loadMembershipPlans();
       const rows = await db
         .select({
           name: profiles.fullName,
           email: profiles.email,
           org: profiles.orgName,
-          tier: memberships.tier,
+          planCode: memberships.planCode,
           status: memberships.status,
           amountNad: memberships.amountNad,
           reference: memberships.reference,
@@ -32,19 +34,21 @@ export async function GET(request: Request) {
         .leftJoin(profiles, eq(memberships.profileId, profiles.id))
         .orderBy(desc(memberships.createdAt));
       csv = toCsv(
-        ["Name", "Email", "Organisation", "Tier", "Status", "Amount (NAD)", "Reference", "Started", "Created"],
+        ["Name", "Email", "Organisation", "Plan code", "Plan label", "Status", "Amount (NAD)", "Reference", "Started", "Created"],
         rows.map((r) => [
-          r.name, r.email, r.org, r.tier, r.status, r.amountNad, r.reference,
+          r.name, r.email, r.org, r.planCode, planLabel(plans, r.planCode), r.status, r.amountNad, r.reference,
           r.startedAt ? new Date(r.startedAt).toISOString() : "",
           new Date(r.createdAt).toISOString(),
         ]),
       );
     } else if (entity === "payments") {
+      const plans = await loadMembershipPlans();
       const rows = await db
         .select({
           ref: payments.gatewayRef,
           member: profiles.fullName,
           email: profiles.email,
+          planCode: memberships.planCode,
           amountNad: payments.amountNad,
           status: payments.status,
           paidAt: payments.paidAt,
@@ -55,9 +59,9 @@ export async function GET(request: Request) {
         .leftJoin(profiles, eq(memberships.profileId, profiles.id))
         .orderBy(desc(payments.createdAt));
       csv = toCsv(
-        ["Reference", "Member", "Email", "Amount (NAD)", "Status", "Paid At", "Created"],
+        ["Reference", "Member", "Email", "Plan", "Amount (NAD)", "Status", "Paid At", "Created"],
         rows.map((r) => [
-          r.ref, r.member, r.email, r.amountNad, r.status,
+          r.ref, r.member, r.email, planLabel(plans, r.planCode), r.amountNad, r.status,
           r.paidAt ? new Date(r.paidAt).toISOString() : "",
           new Date(r.createdAt).toISOString(),
         ]),
@@ -71,7 +75,7 @@ export async function GET(request: Request) {
     } else if (entity === "applications") {
       const rows = await db.select().from(application).orderBy(desc(application.createdAt));
       csv = toCsv(
-        ["Reference", "Type", "Status", "Name", "Email", "Organisation", "Amount", "Currency", "Created"],
+        ["Reference", "Type", "Status", "Name", "Email", "Organisation", "Plan code", "Amount", "Currency", "Created"],
         rows.map((r) => [
           r.reference,
           r.typeCode,
@@ -79,6 +83,7 @@ export async function GET(request: Request) {
           `${r.contactFirstName} ${r.contactLastName}`,
           r.contactEmail,
           r.legalName,
+          r.planCode,
           r.proposedAmount,
           r.currencyCode,
           new Date(r.createdAt).toISOString(),

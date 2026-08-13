@@ -9,7 +9,6 @@ import { logger } from "@/lib/logger";
 export const runtime = "nodejs";
 
 const VIS = ["public", "member", "tier", "admin"];
-const TIERS = ["student", "individual", "corporate"];
 
 export async function POST(request: Request): Promise<NextResponse> {
   const user = await getSessionUser();
@@ -36,8 +35,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     let visibility = String(form.get("visibility") ?? "public");
     if (!VIS.includes(visibility)) visibility = "public";
     if (kind === "avatar") visibility = "public";
-    const minTierRaw = String(form.get("minTier") ?? "");
-    const minTier = TIERS.includes(minTierRaw) ? minTierRaw : null;
+    const minPlanCodeRaw = String(form.get("minPlanCode") ?? form.get("minTier") ?? "").trim();
+    const minPlanCode = minPlanCodeRaw || null;
     const altText = String(form.get("alt") ?? "").trim() || null;
 
     const mime = file.type;
@@ -61,7 +60,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         width: result.width,
         height: result.height,
         visibility,
-        minTier: minTier as "student" | "individual" | "corporate" | null,
+        minPlanCode,
         status: "active",
       })
       .returning();

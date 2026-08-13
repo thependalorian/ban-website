@@ -6,19 +6,17 @@ export type DirectoryMember = {
   id: string;
   name: string;
   org: string | null;
-  tier: string;
+  planCode: string;
   avatarUrl: string | null;
 };
 
-// Members who have opted into the directory (profiles.showInDirectory) and hold an
-// active membership. Deliberately narrow: name, organisation, tier, avatar only.
 export async function listDirectory(): Promise<DirectoryMember[]> {
   const rows = await db
     .select({
       id: profiles.id,
       name: profiles.fullName,
       org: profiles.orgName,
-      tier: memberships.tier,
+      planCode: memberships.planCode,
       avatarUrl: media.url,
     })
     .from(profiles)
@@ -34,7 +32,7 @@ export async function listDirectory(): Promise<DirectoryMember[]> {
     id: r.id,
     name: r.name,
     org: r.org,
-    tier: r.tier,
+    planCode: r.planCode,
     avatarUrl: r.avatarUrl,
   }));
 }

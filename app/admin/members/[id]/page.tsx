@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { PageHero } from "@/components/blocks";
 import { getMember360 } from "@/lib/applications/member360";
 import { documentLabel, statusLabel, typeLabel } from "@/lib/applications/display";
+import { loadMembershipPlans, planLabel } from "@/lib/memberships/plans";
+import { Member360Actions } from "@/components/features/admin/Member360Actions";
+import { crmCopy } from "@/lib/copy/crm";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +14,10 @@ export default async function AdminMember360Page({ params }: { params: Promise<{
   const { id } = await params;
   const data = await getMember360(id);
   if (!data) notFound();
+  const plans = await loadMembershipPlans();
+  const pending = data.memberships.find((m) => m.status === "pending") ?? null;
+  const active = data.memberships.find((m) => m.status === "active");
+  const linkedApp = data.applications.find((a) => a.membershipId === pending?.id) ?? data.applications[0] ?? null;
 
   return (
     <div>
@@ -19,6 +26,32 @@ export default async function AdminMember360Page({ params }: { params: Promise<{
         <Link href="/admin/members" className="btn btn-ghost btn-sm">
           Back to members
         </Link>
+
+        {active && !pending ? (
+          <div className="rounded-box border border-success/40 bg-success/10 p-4 text-sm">{crmCopy.whatsNextActive}</div>
+        ) : null}
+
+        <Member360Actions
+          profile={{
+            id: data.profile.id,
+            fullName: data.profile.fullName,
+            email: data.profile.email,
+            orgName: data.profile.orgName,
+            showInDirectory: data.profile.showInDirectory,
+            role: data.profile.role,
+          }}
+          pendingMembership={
+            pending
+              ? {
+                  id: pending.id,
+                  planCode: pending.planCode,
+                  amountNad: pending.amountNad,
+                  seatCount: pending.seatCount,
+                }
+              : null
+          }
+          applicationId={linkedApp?.id ?? null}
+        />
 
         <section className="grid gap-6 lg:grid-cols-2">
           <Card title="Party">
@@ -49,10 +82,11 @@ export default async function AdminMember360Page({ params }: { params: Promise<{
                 {data.memberships.map((row) => (
                   <li key={row.id}>
                     <div className="font-medium">
-                      {row.tier} · {row.status}
+                      {planLabel(plans, row.planCode)} · {row.status}
                     </div>
                     <div className="text-base-content/70">
-                      {row.reference} · NAD {row.amountNad}
+                      {row.reference} · NAD {row.amountNad} · {row.seatCount} seat
+                      {row.seatCount === 1 ? "" : "s"}
                     </div>
                   </li>
                 ))}

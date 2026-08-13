@@ -21,9 +21,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           if (!user?.hashedPassword) return null;
           const ok = await bcrypt.compare(password, user.hashedPassword);
           if (!ok) return null;
-          // Active membership tier (if any) for tier-gated access.
+          // Active membership plan (if any) for plan-gated access.
           const [m] = await db
-            .select({ tier: memberships.tier })
+            .select({ planCode: memberships.planCode })
             .from(memberships)
             .where(and(eq(memberships.profileId, user.id), eq(memberships.status, "active")))
             .orderBy(desc(memberships.createdAt))
@@ -33,7 +33,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             email: user.email,
             name: user.fullName,
             role: user.role,
-            tier: m?.tier,
+            planCode: m?.planCode,
           };
         } catch (error) {
           logger.error("auth.authorize.error", { error: String(error) });

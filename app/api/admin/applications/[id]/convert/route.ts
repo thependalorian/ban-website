@@ -2,15 +2,15 @@ import { NextResponse } from "next/server";
 import { randomBytes, randomUUID } from "crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { application, applicationStatusLog, memberships, profiles } from "@/db/schema";
+import { application, applicationStatusLog, crmActivity, memberships, profiles } from "@/db/schema";
 import { getSessionUser, isAdmin } from "@/lib/authz";
 import { getApplicationById } from "@/lib/applications/queries";
-import { billingTierFor } from "@/lib/applications/catalog";
 import { BAN_ORG_ID } from "@/lib/applications/tenant";
 import { attachProfileToParty, findOrCreatePersonParty } from "@/lib/applications/party";
 import { writeMembershipStatusLog } from "@/lib/memberships/statusLog";
-import type { AssociateAnswers } from "@/lib/applications/types";
+import { loadMembershipPlans, planForCode, validatePlanForApplication } from "@/lib/memberships/plans";
 import { logger } from "@/lib/logger";
+import type { ApplicationTypeCode } from "@/lib/applications/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -28,11 +28,21 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     if (row.statusCode !== "approved" && row.statusCode !== "fee_due") {
       return NextResponse.json({ error: "Approve the application before creating a membership." }, { status: 409 });
     }
+    if (!row.planCode || !row.proposedAmount) {
+      return NextResponse.json({ error: "Set a membership plan and fee before converting." }, { status: 409 });
+    }
 
-    const answers = (row.answers ?? {}) as AssociateAnswers;
-    const tier = billingTierFor(row.typeCode as "corporate" | "associate", answers.persona);
-    const amountNad = Number(row.proposedAmount ?? (tier === "corporate" ? 1000 : tier === "student" ? 150 : 300));
+    const plans = await loadMembershipPlans();
+    const check = validatePlanForApplication(plans, row.planCode, row.typeCode as ApplicationTypeCode);
+    if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+
+    const amountNad = Math.round(parseFloat(String(row.proposedAmount)));
+    if (!Number.isFinite(amountNad) || amountNad < 0) {
+      return NextResponse.json({ error: "Invalid fee on application." }, { status: 409 });
+    }
+
     const fullName = `${row.contactFirstName} ${row.contactLastName}`.trim();
+    const planLabel = planForCode(plans, row.planCode)?.label ?? row.planCode;
 
     const [existing] = await db.select().from(profiles).where(eq(profiles.email, row.contactEmail)).limit(1);
     const profileId = existing?.id ?? randomUUID();
@@ -59,7 +69,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       .values({
         id: membershipId,
         profileId,
-        tier,
+        planCode: row.planCode,
         status: "pending",
         amountNad,
         reference: `BAN-MEMBER-${randomBytes(8).toString("hex")}`,
@@ -70,7 +80,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       membershipId: membership.id,
       fromStatusCode: null,
       toStatusCode: "pending",
-      note: "Pending membership created from approved application",
+      note: `Pending membership created: ${planLabel}, NAD ${amountNad}`,
       actorId: user?.id ?? null,
     });
 
@@ -81,6 +91,15 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       fromStatusCode: row.statusCode,
       toStatusCode: "fee_due",
       note: "Membership created; fee due before activation",
+      actorId: user?.id ?? null,
+    });
+
+    await db.insert(crmActivity).values({
+      id: randomUUID(),
+      orgId: BAN_ORG_ID,
+      applicationId: row.id,
+      typeCode: "review",
+      body: `Converted to pending membership: ${planLabel}, NAD ${amountNad}`,
       actorId: user?.id ?? null,
     });
 
@@ -95,7 +114,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       .where(eq(application.id, row.id))
       .returning();
 
-    logger.info("application.converted", { id: row.id, membershipId: membership.id, tier });
+    logger.info("application.converted", { id: row.id, membershipId: membership.id, planCode: row.planCode });
     return NextResponse.json({ application: updated, membershipId: membership.id });
   } catch (error) {
     logger.error("admin.applications.convert_failed", { error: String(error) });

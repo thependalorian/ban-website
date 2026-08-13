@@ -34,7 +34,7 @@ export const applicationCopy = {
   marketingLead:
     "Apply as an Associate or Corporate member. BAN reviews every application. Fees are payable only after approval, and submission does not guarantee membership.",
   marketingFeeNote:
-    "Suggested monthly subscriptions in Namibian Dollars. Fees become payable after approval and before activation. Joining BAN is a subscription to a non-profit association, not a purchase, trade, or investment in any virtual asset.",
+    "Membership fees are set by BAN after review and become payable before activation. Joining BAN is a subscription to a non-profit association, not a purchase, trade, or investment in any virtual asset.",
   applyCta: "Apply for membership",
   associatePathTitle: "Associate",
   associatePathLead:
@@ -42,7 +42,7 @@ export const applicationCopy = {
   associatePathCta: "Apply as Associate",
   corporatePathTitle: "Corporate",
   corporatePathLead:
-    "Registered companies, institutions, NGOs, and public bodies. Choose Startup, Enterprise, or Corporate Membership on the form.",
+    "Registered companies, institutions, NGOs, and public bodies applying in an organisational capacity.",
   corporatePathCta: "Apply as Corporate",
   corporateCategoriesLabel: "Membership category",
   form: {
@@ -129,6 +129,8 @@ export const applicationCopy = {
     type: "Type",
     status: "Status",
     submitted: "Submitted",
+    plan: "Plan",
+    proposedFee: "Proposed fee",
     open: "Open",
     emptyTitle: "No applications yet",
     emptyDescription:

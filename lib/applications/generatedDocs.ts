@@ -7,6 +7,7 @@ import { applicationDocument, generatedDocument, media } from "@/db/schema";
 import { processAndUpload } from "@/lib/blob";
 import { logger } from "@/lib/logger";
 import { BAN_ORG_ID } from "./tenant";
+import { loadMembershipPlans, planLabel } from "@/lib/memberships/plans";
 import { ApplicationPackPdf } from "@/components/features/applications/ApplicationPackPdf";
 import { CertificateTemplate } from "@/components/portal/CertificateTemplate";
 import { ReceiptPdf } from "@/components/features/applications/ReceiptPdf";
@@ -111,6 +112,8 @@ export async function ensureApplicationPack(
   const answers = { ...((row.answers ?? {}) as ApplicationAnswers) };
   if (signatureDataUrl) answers.signatureDataUrl = signatureDataUrl;
 
+  const plans = await loadMembershipPlans();
+
   const element = createElement(ApplicationPackPdf, {
     reference: row.reference,
     typeCode: row.typeCode,
@@ -124,6 +127,7 @@ export async function ensureApplicationPack(
     registrationNumber: row.registrationNumber,
     signedName: row.signedName,
     signedAt: fmt(row.signedAt),
+    planLabel: row.planCode ? planLabel(plans, row.planCode) : null,
     proposedAmount: row.proposedAmount,
     currencyCode: row.currencyCode,
     answers,
@@ -145,14 +149,14 @@ export async function ensureCertificate(input: {
   partyId?: string | null;
   applicationId?: string | null;
   userName: string;
-  tier: string;
+  planLabel: string;
   joinDate: string;
 }) {
   const existing = await findGenerated("certificate", { membershipId: input.membershipId });
   if (existing) return existing;
   const element = createElement(CertificateTemplate, {
     userName: input.userName,
-    tier: input.tier,
+    planLabel: input.planLabel,
     joinDate: input.joinDate,
   }) as unknown as Parameters<typeof renderToBuffer>[0];
   const buffer = Buffer.from(await renderToBuffer(element));
@@ -171,7 +175,7 @@ export async function ensureReceipt(input: {
   applicationId?: string | null;
   reference: string;
   memberName: string;
-  tier: string;
+  planLabel: string;
   amountNad: number;
   paidAt: string;
 }) {
@@ -180,7 +184,7 @@ export async function ensureReceipt(input: {
   const element = createElement(ReceiptPdf, {
     reference: input.reference,
     memberName: input.memberName,
-    tier: input.tier,
+    planLabel: input.planLabel,
     amountNad: input.amountNad,
     paidAt: input.paidAt,
   }) as unknown as Parameters<typeof renderToBuffer>[0];

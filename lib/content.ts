@@ -103,109 +103,15 @@ export const values = [
   { icon: "chart", title: "Impact", body: "We measure success by the tangible economic and social value blockchain creates for Namibia." },
 ] as const;
 
-export type Tier = {
-  id: string;
-  name: string;
-  who: string;
-  price: string;
-  cadence: string;
-  featured?: boolean;
-  benefits: string[];
-};
-
 export type ApplicationPath = {
   id: "associate" | "corporate";
   href: string;
-  rates: { name: string; price: string; cadence: string; featured?: boolean }[];
-  categories?: string[];
-  benefits: string[];
 };
 
-export const tiers: Tier[] = [
-  {
-    id: "student",
-    name: "Student",
-    who: "University and college students, recent graduates, and young learners exploring blockchain.",
-    price: "N$150",
-    cadence: "per month",
-    benefits: [
-      "Beginner-friendly courses, workshops, and study materials",
-      "Discounted or free entry to the annual Blockchain Summit and local events",
-      "Mentorship access through the incubation hub network",
-      "Eligibility for student hackathons, competitions, and scholarships",
-      "Networking with industry professionals and fellow students",
-      "A digital membership certificate and community badge",
-      "Priority consideration for internships and talent placement",
-    ],
-  },
-  {
-    id: "individual",
-    name: "Individual",
-    who: "Developers, entrepreneurs, freelancers, and professionals engaging with blockchain independently.",
-    price: "N$300",
-    cadence: "per month",
-    featured: true,
-    benefits: [
-      "Full access to training programmes and skills development resources",
-      "Discounted tickets to the annual Blockchain Summit and other events",
-      "Access to the startup incubation hub and its networks",
-      "Networking with regulators, corporates, and international communities",
-      "Opportunities to speak, contribute, or showcase projects at events",
-      "Voting rights on association matters, including AGM decisions",
-      "Access to job boards and collaboration project listings",
-    ],
-  },
-  {
-    id: "corporate",
-    name: "Corporate",
-    who: "Companies, startups, financial institutions, government agencies, and organisations investing in blockchain.",
-    price: "N$1 000",
-    cadence: "per month",
-    benefits: [
-      "Branding and visibility as an official partner at the Summit and events",
-      "Access to a vetted pipeline of talent and incubated startups",
-      "Direct input into policy engagement and regulatory discussions",
-      "Opportunities to co-host workshops or sponsor initiatives",
-      "Priority access to international collaboration opportunities",
-      "Dedicated networking with regulators and industry leaders",
-      "Company profile and thought-leadership features across our channels",
-      "Multiple staff seats for training programmes and events",
-    ],
-  },
-];
-
-/** Public apply paths — matches the BAN Jotforms (Associate + Corporate). */
+/** Public apply paths — Associate + Corporate (fees set by admin on approval). */
 export const applicationPaths: ApplicationPath[] = [
-  {
-    id: "associate",
-    href: "/apply/associate",
-    rates: [
-      { name: "Student", price: "N$150", cadence: "per month" },
-      { name: "Individual", price: "N$300", cadence: "per month", featured: true },
-    ],
-    benefits: [
-      "Courses, workshops, and skills-development resources",
-      "Discounted or free entry to the annual Blockchain Summit and local events",
-      "Mentorship access through the incubation hub network",
-      "Networking with regulators, corporates, and international communities",
-      "Eligibility for student hackathons, competitions, and scholarships",
-      "A digital membership certificate and community badge",
-    ],
-  },
-  {
-    id: "corporate",
-    href: "/apply/corporate",
-    rates: [{ name: "", price: "N$1 000", cadence: "per month" }],
-    categories: ["Startup", "Enterprise", "Corporate Membership"],
-    benefits: [
-      "Branding and visibility as an official partner at the Summit and events",
-      "Access to a vetted pipeline of talent and incubated startups",
-      "Direct input into policy engagement and regulatory discussions",
-      "Opportunities to co-host workshops or sponsor initiatives",
-      "Priority access to international collaboration opportunities",
-      "Multiple staff seats for training programmes and events",
-    ],
-  },
+  { id: "associate", href: "/apply/associate" },
+  { id: "corporate", href: "/apply/corporate" },
 ];
 
 // Event and Resource are CMS-backed (lib/cms.ts, db/schema.ts content table).
@@ -218,6 +124,9 @@ export type Event = {
   where: string;
   kind: string;
   href: string;
+  /** Short listing excerpt (content.summary). */
+  summary: string;
+  /** Rich HTML body from the CMS editor. */
   body: string;
 };
 

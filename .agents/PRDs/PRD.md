@@ -1,6 +1,6 @@
 # PRD — Blockchain Association of Namibia (BAN) Website & Membership Platform
 
-- **Status:** In build (v1.1)
+- **Status:** In build (v1.10)
 - **Owner:** George Nekwaya (Ketchup Solutions)
 - **Client:** Blockchain Association of Namibia — Aminah Ndeulita
 - **Date:** 2026-07-06
@@ -83,9 +83,29 @@
 **Since v1.7 — signup gate, live catalog, party spine:**
 - `POST /api/signup` is post-approval only. It requires an `approved`/`fee_due` application for that email, or a pending membership created by convert. Ungated pay-first signup returns 403. Payment attaches to the converted membership when one exists.
 - Runtime catalogs read `type_definition` (cached per request) with a seed-aligned TypeScript fallback. Unused `draft` status removed. Activity codes aligned to `note` / `call` / `email` / `review` / `status_change` / `document_request`. Jotform option lists (persona, industry, nationality, why-join, …) are INSERTs in `type_definition`.
-- Additive party spine: `organization` (BAN row = `BAN_ORG_ID`), `party`, `party_party` (`signatory_of`), `application.party_id`, `membership_status_log`. Submit creates/reuses a party by email. Convert uses client UUIDs and links `party.profile_id`. No `crm_contacts` table.
+- Additive party spine: `organization` (BAN row = `BAN_ORG_ID`), `party`, `party_party` (`signatory_of`), `application.party_id`, `membership_status_log`. Submit uses client UUIDs and links `party.profile_id`. No `crm_contacts` table.
 - Generated documents persist to Blob + `generated_document` (`application_pack`, `certificate`, `receipt`). Signature raster is stored as `application_document` / media, not a data-URL in `answers`.
 - `/admin/members/[id]` is the member 360 (party, applications, memberships, payments, documents, activity). Overview “Applications to review” counts `submitted` + `under_review` + `more_info`.
+
+**Since v1.8 — admin membership plans (no hardcoded billing tiers):**
+- Legacy `student` / `individual` / `corporate` billing enum and hardcoded N$150 / N$300 / N$1000 marketing prices removed. Membership fees, benefits, and labels are admin-managed `membership_plan` rows in `type_definition`.
+- Admin **Plans** portal at `/admin/plans`: create, edit, reorder, soft-delete plans (default fee, benefits, application-type eligibility, published/featured flags).
+- Application CRM: admin assigns `plan_code` + `proposed_amount` on application detail; convert to pending membership requires both; inbox shows plan and fee columns; CSV export includes plan label and amount.
+- Signup/payment: no client tier picker; `/api/signup/preview` and pay charge the admin-set amount on the pending membership only.
+- Public marketing (`MembershipPathCards`, homepage, `/membership`) renders published plans from the database. Member portal certificates, directory, and status cards use plan labels. Media gating uses `min_plan_code`.
+
+**Since v1.9 — payment-gated activation + CRM/ops UX:**
+- Application status machine no longer allows free `activated` from status buttons. Activation requires Adumo paid webhook **or** admin **Record manual payment** (EFT/cash/scholarship/waived, including fee `0`).
+- Admin membership API: edit pending plan/fee/seats, cancel pending (returns application to approved), manual-pay activate, active plan/seat change, lapse/cancel. `memberships.seat_count` supports corporate multi-seat (admin-managed).
+- Application detail: workflow stepper, toasts, approve-without-offer warning, copy pay link, fee-due email via Resend when configured (otherwise mailto), CRM notes rail, admin answer edits + document upload.
+- Inbox: search, saved views (awaiting plan / fee due / needs review), overview deep-links. Members list is person-centric with search/filters; member 360 has actions + profile edit.
+- Plans: usage counts, restore archived, duplicate, tighter delete guard, public/CRM form sections + live card preview. Distinct Plans vs Payments nav icons.
+- Signup is email-first with `?email=` deep link and offer hero before account/pay. Apply form is multi-step (About → Documents → Declaration). Marketing path cards are path-first with “from N$X · confirmed after review”.
+
+**Since v1.10 — CMS hardening:**
+- Partners admin CRUD at `/admin/partners` (logo via media, soft-delete). Public partner wall ignores deleted rows.
+- Content soft-delete + unique live `(type, slug)`. Unpublished/deleted content is not reachable by public slug getters.
+- Events: rich `body` HTML on detail pages; Upcoming vs Past listing via `meta.timing`. Content editor auto-slugs from title until the slug field is edited.
 
 ---
 
@@ -164,7 +184,7 @@ The core value proposition is a single destination that (a) explains what BAN do
 - [ ] Incubation Hub application & cohort management workflow —
 - [ ] LMS / hosted courses — 
 - [ ] Multi-language (Afrikaans/Oshiwambo/German) localization
-- [ ] Corporate multi-seat self-management dashboard (current: admin adds seats manually)
+- [ ] Corporate multi-seat **self-management** dashboard (admin can set `seat_count` on memberships today)
 
 ---
 

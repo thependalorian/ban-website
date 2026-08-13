@@ -1,16 +1,23 @@
 import { NextResponse } from "next/server";
-import { desc } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { content } from "@/db/schema";
 import { isAdmin } from "@/lib/authz";
 import { CONTENT_TYPES, type ContentType, slugify, validateContentFields } from "@/lib/contentValidation";
 import { logger } from "@/lib/logger";
 
-// READ (list all content, newest first)
+function isUniqueViolation(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error && (error as { code: string }).code === "23505";
+}
+
 export async function GET() {
   if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
-    const rows = await db.select().from(content).orderBy(desc(content.createdAt));
+    const rows = await db
+      .select()
+      .from(content)
+      .where(isNull(content.deletedAt))
+      .orderBy(desc(content.createdAt));
     return NextResponse.json({ items: rows });
   } catch (error) {
     logger.error("admin.content.list_failed", { error: String(error) });
@@ -18,7 +25,6 @@ export async function GET() {
   }
 }
 
-// CREATE
 export async function POST(request: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
@@ -40,11 +46,14 @@ export async function POST(request: Request) {
     if (error) return NextResponse.json({ error }, { status: 400 });
     if (!patch.title) return NextResponse.json({ error: "A title is required." }, { status: 400 });
 
+    const slug = (b.slug ? slugify(String(b.slug)) : slugify(String(patch.title))).slice(0, 200);
+    if (!slug) return NextResponse.json({ error: "A valid slug is required." }, { status: 400 });
+
     const [row] = await db
       .insert(content)
       .values({
         type,
-        slug: b.slug ? slugify(String(b.slug)).slice(0, 200) : slugify(String(patch.title)).slice(0, 200),
+        slug,
         title: String(patch.title),
         summary: (patch.summary as string | null) ?? null,
         body: (patch.body as string | null) ?? null,
@@ -58,6 +67,9 @@ export async function POST(request: Request) {
     logger.info("admin.content.created", { id: row.id, type });
     return NextResponse.json({ item: row }, { status: 201 });
   } catch (error) {
+    if (isUniqueViolation(error)) {
+      return NextResponse.json({ error: "A post with this type and slug already exists." }, { status: 409 });
+    }
     logger.error("admin.content.create_failed", { error: String(error) });
     return NextResponse.json({ error: "Failed to create content." }, { status: 500 });
   }

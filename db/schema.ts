@@ -16,7 +16,6 @@ import { relations, sql } from "drizzle-orm";
 import { BAN_ORG_ID } from "@/lib/applications/tenant";
 
 export const roleEnum = pgEnum("role", ["member", "admin"]);
-export const tierEnum = pgEnum("tier", ["student", "individual", "corporate"]);
 export const membershipStatusEnum = pgEnum("membership_status", [
   "pending",
   "active",
@@ -56,10 +55,11 @@ export const profiles = pgTable("profiles", {
 export const memberships = pgTable("memberships", {
   id: uuid("id").defaultRandom().primaryKey(),
   profileId: uuid("profile_id").references(() => profiles.id, { onDelete: "cascade" }),
-  tier: tierEnum("tier").notNull(),
+  planCode: text("plan_code").notNull(),
   status: membershipStatusEnum("status").notNull().default("pending"),
   cadence: text("cadence").notNull().default("monthly"),
   amountNad: integer("amount_nad").notNull(),
+  seatCount: integer("seat_count").notNull().default(1),
   reference: text("reference").notNull().unique(),
   startedAt: timestamp("started_at", { withTimezone: true }),
   renewsAt: timestamp("renews_at", { withTimezone: true }),
@@ -100,12 +100,12 @@ export const media = pgTable("media", {
   width: integer("width"),
   height: integer("height"),
   visibility: text("visibility").notNull().default("public"),
-  minTier: tierEnum("min_tier"),
+  minPlanCode: text("min_plan_code"),
   status: text("status").notNull().default("active"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
-// Editable content (seeded from lib/content.ts; CMS-editable later).
+// Editable content (admin CMS: news, events, policies, …).
 export const contentTypeEnum = pgEnum("content_type", [
   "news",
   "press",
@@ -116,21 +116,29 @@ export const contentTypeEnum = pgEnum("content_type", [
   "opportunity",
 ]);
 
-export const content = pgTable("content", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  type: contentTypeEnum("type").notNull(),
-  slug: text("slug").notNull(),
-  title: text("title").notNull(),
-  summary: text("summary"),
-  body: text("body"),
-  author: text("author"),
-  published: text("published"),
-  coverMediaId: uuid("cover_media_id").references(() => media.id, { onDelete: "set null" }),
-  meta: jsonb("meta"),
-  isPublished: boolean("is_published").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
-
+export const content = pgTable(
+  "content",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    type: contentTypeEnum("type").notNull(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary"),
+    body: text("body"),
+    author: text("author"),
+    published: text("published"),
+    coverMediaId: uuid("cover_media_id").references(() => media.id, { onDelete: "set null" }),
+    meta: jsonb("meta"),
+    isPublished: boolean("is_published").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("content_type_slug_alive")
+      .on(t.type, t.slug)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);
 export const team = pgTable("team", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
@@ -152,6 +160,7 @@ export const partners = pgTable("partners", {
   url: text("url"),
   logoMediaId: uuid("logo_media_id").references(() => media.id, { onDelete: "set null" }),
   sortOrder: integer("sort_order").notNull().default(0),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
 
 // Membership applications CRM (Wiebe: types as rows, status log, no FK/CASCADE).
@@ -202,6 +211,7 @@ export const application = pgTable(
     partyId: uuid("party_id"),
     profileId: uuid("profile_id"),
     membershipId: uuid("membership_id"),
+    planCode: text("plan_code"),
     proposedAmount: numeric("proposed_amount", { precision: 15, scale: 2 }),
     currencyCode: char("currency_code", { length: 3 }).notNull().default("NAD"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),

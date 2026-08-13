@@ -4,7 +4,7 @@ import { Container, PageHero, Section, SectionHeading, FeatureBand } from "@/com
 import { Reveal } from "@/components/Reveal";
 import { Icon } from "@/components/Icon";
 import { heroImages } from "@/lib/heroImages";
-import { listEvents } from "@/lib/cms";
+import { listPastEvents, listUpcomingEvents } from "@/lib/cms";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +32,56 @@ const summitTracks = [
   },
 ];
 
+function EventList({
+  items,
+  empty,
+}: {
+  items: Awaited<ReturnType<typeof listUpcomingEvents>>;
+  empty: string;
+}) {
+  if (items.length === 0) {
+    return (
+      <div className="rounded-box border border-dashed border-base-300 bg-base-100 p-10 text-center">
+        <p className="text-base-content/70">{empty}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-10 grid gap-5">
+      {items.map((e, i) => (
+        <Reveal key={e.slug} delay={i * 0.05}>
+          <Link
+            href={e.href}
+            className="group grid gap-4 rounded-box border border-base-300 bg-base-100 p-6 transition-colors hover:border-primary/40 md:grid-cols-[1fr_auto] md:items-center"
+          >
+            <div>
+              <span className="label-mono text-primary">{e.kind}</span>
+              <h3 className="mt-2 text-xl font-semibold tracking-tight">{e.title}</h3>
+              {e.summary ? (
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-base-content/70">{e.summary}</p>
+              ) : null}
+              <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-base-content/60">
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="calendar" size={16} /> {e.when}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="pin" size={16} /> {e.where}
+                </span>
+              </div>
+            </div>
+            <span className="btn btn-ghost btn-sm justify-self-start md:justify-self-end">
+              Details
+              <Icon name="arrowUpRight" size={16} weight="bold" />
+            </span>
+          </Link>
+        </Reveal>
+      ))}
+    </div>
+  );
+}
+
 export default async function EventsPage() {
-  const upcoming = await listEvents();
+  const [upcoming, past] = await Promise.all([listUpcomingEvents(), listPastEvents()]);
   return (
     <>
       <PageHero
@@ -46,7 +94,6 @@ export default async function EventsPage() {
         </Link>
       </PageHero>
 
-      {/* Flagship summit */}
       <Section>
         <Container>
           <Reveal>
@@ -69,8 +116,8 @@ export default async function EventsPage() {
             ))}
           </div>
           <p className="mt-8 text-sm text-base-content/70">
-            Speakers and the full programme are published ahead of each edition. Educational
-            content only; nothing at the summit constitutes financial advice.
+            Speakers and the full programme are published ahead of each edition. Educational content only; nothing
+            at the summit constitutes financial advice.
           </p>
         </Container>
       </Section>
@@ -95,40 +142,7 @@ export default async function EventsPage() {
           <Reveal>
             <SectionHeading title="Upcoming" />
           </Reveal>
-          <div className="mt-10 grid gap-5">
-            {upcoming.length === 0 ? (
-              <div className="rounded-box border border-dashed border-base-300 bg-base-100 p-10 text-center">
-                <p className="text-base-content/70">New events will be announced here soon.</p>
-              </div>
-            ) : (
-              upcoming.map((e, i) => (
-                <Reveal key={e.slug} delay={i * 0.05}>
-                  <Link
-                    href={e.href}
-                    className="group grid gap-4 rounded-box border border-base-300 bg-base-100 p-6 transition-colors hover:border-primary/40 md:grid-cols-[1fr_auto] md:items-center"
-                  >
-                    <div>
-                      <span className="label-mono text-primary">{e.kind}</span>
-                      <h3 className="mt-2 text-xl font-semibold tracking-tight">{e.title}</h3>
-                      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-base-content/70">{e.body}</p>
-                      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-base-content/60">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Icon name="calendar" size={16} /> {e.when}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Icon name="pin" size={16} /> {e.where}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="btn btn-ghost btn-sm justify-self-start md:justify-self-end">
-                      Details
-                      <Icon name="arrowUpRight" size={16} weight="bold" />
-                    </span>
-                  </Link>
-                </Reveal>
-              ))
-            )}
-          </div>
+          <EventList items={upcoming} empty="New events will be announced here soon." />
         </Container>
       </Section>
 
@@ -136,6 +150,8 @@ export default async function EventsPage() {
         <Container>
           <Reveal>
             <SectionHeading title="Past events" />
+          </Reveal>
+          {past.length === 0 ? (
             <div className="mt-8 rounded-box border border-dashed border-base-300 bg-base-200/40 p-10 text-center">
               <p className="text-base-content/70">
                 As we host events, recaps, photos, and talks will be published here.
@@ -144,7 +160,9 @@ export default async function EventsPage() {
                 Host or sponsor an event
               </Link>
             </div>
-          </Reveal>
+          ) : (
+            <EventList items={past} empty="" />
+          )}
         </Container>
       </Section>
     </>

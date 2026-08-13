@@ -75,7 +75,6 @@ describe("validateApplicationPayload", () => {
     expect("value" in result).toBe(true);
     if ("value" in result) {
       expect(result.value.typeCode).toBe("corporate");
-      expect(result.value.proposedAmount).toBe("1000.00");
       expect(result.value.contactEmail).toBe("aminah@example.com");
       expect(result.value.signedName).toBe("Aminah Ndeulita");
     }
@@ -87,12 +86,12 @@ describe("validateApplicationPayload", () => {
     if ("error" in result) expect(result.error).toMatch(/Company Registration/);
   });
 
-  it("accepts an associate application and prices students at the student rate", () => {
+  it("accepts an associate student application", () => {
     const payload = associateBase();
     (payload.answers as { persona: string }).persona = "Student";
     const result = validateApplicationPayload(payload, ["identity"]);
     expect("value" in result).toBe(true);
-    if ("value" in result) expect(result.value.proposedAmount).toBe("150.00");
+    if ("value" in result) expect((result.value.answers as { persona: string }).persona).toBe("Student");
   });
 
   it("rejects an invalid email and an unsigned declaration", () => {

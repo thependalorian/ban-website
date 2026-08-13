@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { RichTextEditor } from "./RichTextEditor";
 import { MediaPicker, type PickedMedia } from "./MediaPicker";
 import { Icon } from "./Icon";
+import { slugify } from "@/lib/slugify";
 
 export type ContentMeta = {
   where?: string;
@@ -12,6 +13,7 @@ export type ContentMeta = {
   location?: string;
   jobType?: string;
   applyUrl?: string;
+  timing?: "upcoming" | "past";
 };
 
 export type ContentDraft = {
@@ -34,6 +36,7 @@ export function ContentEditor({ initial }: { initial: ContentDraft }) {
   const router = useRouter();
   const editing = !!initial.id;
   const [form, setForm] = useState<ContentDraft>(initial);
+  const [slugTouched, setSlugTouched] = useState(editing || !!initial.slug);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +46,14 @@ export function ContentEditor({ initial }: { initial: ContentDraft }) {
 
   function setMeta<K extends keyof ContentMeta>(k: K, v: string) {
     setForm((f) => ({ ...f, meta: { ...f.meta, [k]: v } }));
+  }
+
+  function onTitleChange(title: string) {
+    setForm((f) => ({
+      ...f,
+      title,
+      slug: !editing && !slugTouched ? slugify(title).slice(0, 200) : f.slug,
+    }));
   }
 
   async function save() {
@@ -91,13 +102,7 @@ export function ContentEditor({ initial }: { initial: ContentDraft }) {
           <input
             className="input input-bordered input-lg"
             value={form.title}
-            onChange={(e) => {
-              const title = e.target.value;
-              set("title", title);
-              if (!editing && !form.slug) {
-                /* auto-slug only until user edits it */
-              }
-            }}
+            onChange={(e) => onTitleChange(e.target.value)}
             placeholder="Headline"
           />
         </label>
@@ -140,7 +145,16 @@ export function ContentEditor({ initial }: { initial: ContentDraft }) {
 
         <label className="grid gap-1.5">
           <span className="text-sm font-medium">Slug</span>
-          <input className="input input-bordered input-sm font-mono" value={form.slug} onChange={(e) => set("slug", e.target.value)} placeholder="auto from title" disabled={editing} />
+          <input
+            className="input input-bordered input-sm font-mono"
+            value={form.slug}
+            onChange={(e) => {
+              setSlugTouched(true);
+              set("slug", e.target.value);
+            }}
+            placeholder="auto from title"
+            disabled={editing}
+          />
         </label>
 
         <label className="grid gap-1.5">
@@ -162,6 +176,17 @@ export function ContentEditor({ initial }: { initial: ContentDraft }) {
             <label className="grid gap-1.5">
               <span className="text-sm font-medium">Event kind</span>
               <input className="input input-bordered input-sm" value={form.meta?.kind ?? ""} onChange={(e) => setMeta("kind", e.target.value)} placeholder="Summit, Workshop, Meetup" />
+            </label>
+            <label className="grid gap-1.5">
+              <span className="text-sm font-medium">Listing</span>
+              <select
+                className="select select-bordered select-sm"
+                value={form.meta?.timing ?? "upcoming"}
+                onChange={(e) => setMeta("timing", e.target.value)}
+              >
+                <option value="upcoming">Upcoming</option>
+                <option value="past">Past event</option>
+              </select>
             </label>
           </>
         )}

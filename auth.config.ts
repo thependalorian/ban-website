@@ -9,18 +9,18 @@ export const authConfig = {
   callbacks: {
     jwt({ token, user }) {
       if (user) {
-        const u = user as { id?: string; role?: string; tier?: string };
+        const u = user as { id?: string; role?: string; planCode?: string };
         token.role = u.role ?? "member";
-        token.tier = u.tier;
+        token.planCode = u.planCode;
         token.uid = u.id;
       }
       return token;
     },
     session({ session, token }) {
       if (session.user) {
-        const su = session.user as { id?: string; role?: string; tier?: string };
+        const su = session.user as { id?: string; role?: string; planCode?: string };
         su.role = (token.role as string) ?? "member";
-        su.tier = token.tier as string | undefined;
+        su.planCode = token.planCode as string | undefined;
         su.id = token.uid as string | undefined;
       }
       return session;

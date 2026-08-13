@@ -28,6 +28,7 @@ type Props = {
   signedName: string | null;
   signedAt: string | null;
   proposedAmount: string | null;
+  planLabel: string | null;
   currencyCode: string;
   answers: ApplicationAnswers;
   documents: { typeCode: string }[];
@@ -60,6 +61,7 @@ export function ApplicationPackPdf(props: Props) {
         <Line label="Legal name" value={props.legalName ?? "—"} />
         <Line label="Trading name" value={props.tradingName ?? "—"} />
         <Line label="Registration number" value={props.registrationNumber ?? "—"} />
+        <Line label="Membership plan" value={props.planLabel ?? "—"} />
         <Line label="Proposed fee" value={props.proposedAmount ? `${props.currencyCode} ${props.proposedAmount}` : "—"} />
         <Line label="Submitted" value={props.createdAt} />
 

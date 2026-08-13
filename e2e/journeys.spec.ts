@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-// Journey: prospective member goes from pricing to the review application.
-test("membership tier CTA opens the matching application form", async ({ page }) => {
+// Journey: prospective member goes from membership page to the review application.
+test("membership apply CTA opens the associate application form", async ({ page }) => {
   await page.goto("/membership");
   await page.getByRole("link", { name: "Apply as Associate" }).click();
   await expect(page).toHaveURL(/\/apply\/associate/);
@@ -9,7 +9,7 @@ test("membership tier CTA opens the matching application form", async ({ page })
   await expect(page.getByRole("button", { name: "Submit Application" })).toBeVisible();
 });
 
-test("signup without a tier keeps payment disabled", async ({ page }) => {
+test("signup without a pending membership keeps payment disabled", async ({ page }) => {
   await page.goto("/signup");
   await expect(page.getByRole("button", { name: "Proceed to Payment" })).toBeDisabled();
 });

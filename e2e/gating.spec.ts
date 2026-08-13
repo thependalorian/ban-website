@@ -33,7 +33,6 @@ test("write APIs reject unauthenticated requests", async ({ request }) => {
 test("signup without an approved application is refused", async ({ request }) => {
   const res = await request.post("/api/signup", {
     data: {
-      tier: { id: "individual" },
       fullName: "No Application",
       email: `no-app-${Date.now()}@example.com`,
       password: "longenough123",
@@ -42,23 +41,14 @@ test("signup without an approved application is refused", async ({ request }) =>
   expect(res.status()).toBe(403);
 });
 
-// Journey guardrail: signup is server-authoritative — bad payloads never persist.
 test("signup API rejects invalid payloads", async ({ request }) => {
-  // Unknown tier id (blocks client-side price manipulation via fake tiers).
-  const badTier = await request.post("/api/signup", {
-    data: { tier: { id: "free", price: "N$1" }, fullName: "Attacker", email: "a@b.com", password: "longenough" },
-  });
-  expect(badTier.status()).toBe(400);
-
-  // Short password: the member could never be served; reject up front.
   const shortPw = await request.post("/api/signup", {
-    data: { tier: { id: "individual" }, fullName: "Test", email: "t@example.com", password: "short" },
+    data: { fullName: "Test", email: "t@example.com", password: "short" },
   });
   expect(shortPw.status()).toBe(400);
 
-  // Missing name.
   const noName = await request.post("/api/signup", {
-    data: { tier: { id: "student" }, email: "t@example.com", password: "longenough" },
+    data: { email: "t@example.com", password: "longenough" },
   });
   expect(noName.status()).toBe(400);
 });
@@ -69,7 +59,6 @@ test("signup with an existing account's email is refused", async ({ request }) =
   test.skip(!email, "E2E member not configured");
   const res = await request.post("/api/signup", {
     data: {
-      tier: { id: "individual" },
       fullName: "Impersonator",
       email,
       password: "longenough123",

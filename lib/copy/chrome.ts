@@ -28,9 +28,10 @@ export const chromeCopy = {
   },
   signup: {
     title: "Pay your membership fee",
-    lead: "Use this page after BAN has approved your application. Choose the approved fee band and complete payment. New applicants start at Apply for membership.",
-    chooseTier: "1. Choose your approved fee band",
-    createAccount: "2. Create your account",
+    lead: "Use this page after BAN has approved your application and set your membership offer. Enter the email from your application to see your approved fee.",
+    approvedPlan: "Your approved membership",
+    checkingOffer: "Checking your membership offer…",
+    createAccount: "Create your account and pay",
     fullName: "Full Name",
     fullNamePlaceholder: "Enter your full name",
     email: "Email Address",

@@ -1,15 +1,12 @@
-import { billingTierFor, type ApplicationTypeCode } from "./catalog";
-
 export const PAYABLE_APPLICATION_STATUSES = ["approved", "fee_due"] as const;
 
 export type SignupGateInput = {
-  requestedTier: string;
   application: {
     statusCode: string;
     typeCode: string;
-    persona?: string;
+    membershipId?: string | null;
   } | null;
-  pendingMembership: { tier: string } | null;
+  pendingMembership: { id: string; planCode: string; amountNad: number } | null;
 };
 
 export type SignupGateResult =
@@ -22,13 +19,6 @@ export function isPayableApplicationStatus(status: string): boolean {
 
 export function evaluateSignupEligibility(input: SignupGateInput): SignupGateResult {
   if (input.pendingMembership) {
-    if (input.pendingMembership.tier !== input.requestedTier) {
-      return {
-        ok: false,
-        status: 403,
-        error: "Choose the fee band that matches your approved membership.",
-      };
-    }
     return { ok: true, source: "pending_membership" };
   }
 
@@ -48,8 +38,7 @@ export function evaluateSignupEligibility(input: SignupGateInput): SignupGateRes
     };
   }
 
-  const typeCode = input.application.typeCode as ApplicationTypeCode;
-  if (typeCode !== "corporate" && typeCode !== "associate") {
+  if (input.application.typeCode !== "corporate" && input.application.typeCode !== "associate") {
     return {
       ok: false,
       status: 403,
@@ -57,14 +46,17 @@ export function evaluateSignupEligibility(input: SignupGateInput): SignupGateRes
     };
   }
 
-  const expected = billingTierFor(typeCode, input.application.persona);
-  if (expected !== input.requestedTier) {
+  if (input.application.membershipId) {
     return {
       ok: false,
       status: 403,
-      error: "Choose the fee band that matches your approved application.",
+      error: "Your membership is being prepared. Try again shortly or contact BAN.",
     };
   }
 
-  return { ok: true, source: "application" };
+  return {
+    ok: false,
+    status: 403,
+    error: "BAN must create your membership offer before you can pay. Contact us if this persists.",
+  };
 }

@@ -185,7 +185,7 @@ export function AccountForm({ initial }: { initial: AccountInitial }) {
               <span>
                 <span className="font-medium">Show me in the member directory</span>
                 <span className="mt-0.5 block text-base-content/60">
-                  Your name, organisation, and tier become visible to fellow members in the portal.
+                  Your name, organisation, and membership plan become visible to fellow members in the portal.
                 </span>
               </span>
             </label>

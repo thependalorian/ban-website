@@ -4,6 +4,7 @@ import { DataTable } from "@/components/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { db } from "@/lib/db";
 import { payments, memberships, profiles } from "@/db/schema";
+import { loadMembershipPlans, planLabel } from "@/lib/memberships/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -12,10 +13,12 @@ function formatNad(nad: number): string {
 }
 
 export default async function AdminPaymentsPage() {
+  const plans = await loadMembershipPlans();
   const rows = await db
     .select({
       ref: payments.gatewayRef,
       member: profiles.fullName,
+      planCode: memberships.planCode,
       amount: payments.amountNad,
       status: payments.status,
       createdAt: payments.createdAt,
@@ -29,6 +32,7 @@ export default async function AdminPaymentsPage() {
   const data = rows.map((r) => [
     r.ref ?? "n/a",
     r.member ?? "Unknown",
+    planLabel(plans, r.planCode),
     formatNad(r.amount),
     r.status,
     new Date(r.createdAt).toLocaleDateString("en-NA", { year: "numeric", month: "short", day: "numeric" }),
@@ -47,11 +51,12 @@ export default async function AdminPaymentsPage() {
           <EmptyState
             icon="credit-card"
             title="No payments yet"
-            description="Membership payments processed through the gateway will appear here."
+            description="Membership payments processed through the gateway will appear here. Open fee-due applications to convert or record a manual payment."
+            action={{ label: "View fee-due applications", href: "/admin/applications?view=fee_due" }}
           />
         ) : (
           <DataTable
-            columns={["Reference", "Member", "Amount", "Status", "Date"]}
+            columns={["Reference", "Member", "Plan", "Amount", "Status", "Date"]}
             data={data}
           />
         )}

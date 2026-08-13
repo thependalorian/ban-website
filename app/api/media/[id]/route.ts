@@ -2,17 +2,16 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { media } from "@/db/schema";
-import { getSessionUser, tierAtLeast } from "@/lib/authz";
+import { getSessionUser } from "@/lib/authz";
 import { deleteBlob } from "@/lib/blob";
 import { logger } from "@/lib/logger";
+import { loadMembershipPlans, planAtLeast } from "@/lib/memberships/plans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const TIERS = ["student", "individual", "corporate"];
 const VIS = ["public", "member", "tier", "admin"];
 
-// Gated delivery: authorize by visibility, then stream from Blob (URL stays server-side).
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [row] = await db.select().from(media).where(eq(media.id, id)).limit(1);
@@ -27,7 +26,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const admin = user.role === "admin";
     let ok = isOwner || admin;
     if (!ok && row.visibility === "member") ok = true;
-    if (!ok && row.visibility === "tier") ok = tierAtLeast(user.tier, row.minTier);
+    if (!ok && row.visibility === "tier" && row.minPlanCode) {
+      const plans = await loadMembershipPlans();
+      ok = planAtLeast(plans, user.planCode, row.minPlanCode);
+    }
     if (!ok) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -42,7 +44,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return new NextResponse(upstream.body, { headers });
 }
 
-// Edit metadata (alt text, kind, visibility, tier). Admin only.
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser();
   if (user?.role !== "admin") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -55,9 +56,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (typeof b.visibility === "string" && VIS.includes(b.visibility)) {
       patch.visibility = b.visibility;
       patch.bucket = b.visibility === "public" ? "public" : "private";
-      if (b.visibility !== "tier") patch.minTier = null;
+      if (b.visibility !== "tier") patch.minPlanCode = null;
     }
-    if ("minTier" in b) patch.minTier = TIERS.includes(b.minTier) ? b.minTier : null;
+    if ("minPlanCode" in b) {
+      const code = String(b.minPlanCode ?? "").trim();
+      patch.minPlanCode = code || null;
+    }
     if (Object.keys(patch).length === 0) {
       return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
     }

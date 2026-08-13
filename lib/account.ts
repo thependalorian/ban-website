@@ -2,10 +2,12 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, media, memberships } from "@/db/schema";
 import { getSessionUser } from "@/lib/authz";
+import { loadMembershipPlans, planLabel } from "@/lib/memberships/plans";
 import type { AccountInitial } from "@/components/AccountForm";
 
 export type MembershipInfo = {
-  tier: string;
+  planCode: string;
+  planLabel: string;
   status: string;
   renewsAt: string | null;
 };
@@ -14,14 +16,16 @@ export async function loadMembership(): Promise<MembershipInfo | null> {
   const u = await getSessionUser();
   if (!u?.id) return null;
   const [m] = await db
-    .select({ tier: memberships.tier, status: memberships.status, renewsAt: memberships.renewsAt })
+    .select({ planCode: memberships.planCode, status: memberships.status, renewsAt: memberships.renewsAt })
     .from(memberships)
     .where(eq(memberships.profileId, u.id))
     .orderBy(desc(memberships.createdAt))
     .limit(1);
   if (!m) return null;
+  const plans = await loadMembershipPlans();
   return {
-    tier: m.tier,
+    planCode: m.planCode,
+    planLabel: planLabel(plans, m.planCode),
     status: m.status,
     renewsAt: m.renewsAt ? new Date(m.renewsAt).toISOString() : null,
   };
@@ -45,7 +49,6 @@ export async function loadAccount(): Promise<AccountInitial | null> {
   };
 }
 
-// The current user's avatar URL (for the dashboard header).
 export async function currentAvatarUrl(): Promise<string | null> {
   const u = await getSessionUser();
   if (!u?.id) return null;

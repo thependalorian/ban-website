@@ -1,17 +1,21 @@
-import Link from "next/link";
-import { desc } from "drizzle-orm";
+import { and, desc, isNull } from "drizzle-orm";
 import { PageHero } from "@/components/blocks";
 import { Icon } from "@/components/Icon";
 import { RowDelete } from "@/components/RowDelete";
 import { db } from "@/lib/db";
 import { content } from "@/db/schema";
 import { logger } from "@/lib/logger";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
 async function load() {
   try {
-    return await db.select().from(content).orderBy(desc(content.createdAt));
+    return await db
+      .select()
+      .from(content)
+      .where(isNull(content.deletedAt))
+      .orderBy(desc(content.createdAt));
   } catch (error) {
     logger.error("admin.content.list_failed", { error: String(error) });
     return [];

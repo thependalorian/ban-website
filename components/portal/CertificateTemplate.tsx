@@ -80,19 +80,13 @@ const styles = StyleSheet.create({
   },
 });
 
-const tierLabel: Record<string, string> = {
-    student: "Student Member",
-    individual: "Individual Member",
-    corporate: "Corporate Member",
-};
-
 type CertificateProps = {
     userName: string;
-    tier: string;
+    planLabel: string;
     joinDate: string;
 };
 
-export const CertificateTemplate = ({ userName, tier, joinDate }: CertificateProps) => (
+export const CertificateTemplate = ({ userName, planLabel, joinDate }: CertificateProps) => (
   <Document>
     <Page size="A4" orientation="landscape" style={styles.page}>
       <View style={styles.border} fixed />
@@ -102,7 +96,7 @@ export const CertificateTemplate = ({ userName, tier, joinDate }: CertificatePro
         <Text style={styles.subtitle}>This certifies that</Text>
         <Text style={styles.name}>{userName}</Text>
         <Text style={styles.subtitle}>is a valued</Text>
-        <Text style={styles.tier}>{tierLabel[tier] ?? tier}</Text>
+        <Text style={styles.tier}>{planLabel}</Text>
         <Text style={styles.subtitle}>of the</Text>
         <Text style={styles.name}>Blockchain Association of Namibia</Text>
         <Text style={styles.date}>Member Since: {joinDate}</Text>

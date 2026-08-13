@@ -2,6 +2,9 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { media } from "@/db/schema";
 import { sanitizeBody } from "@/lib/sanitize";
+import { slugify } from "@/lib/slugify";
+
+export { slugify };
 
 export const CONTENT_TYPES = [
   "news",
@@ -13,10 +16,6 @@ export const CONTENT_TYPES = [
   "opportunity",
 ] as const;
 export type ContentType = (typeof CONTENT_TYPES)[number];
-
-export function slugify(s: string) {
-  return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
 
 // Shared field validation for content create + update. Returns an error string
 // or the cleaned patch. Body HTML is sanitized server-side before persisting.
@@ -79,13 +78,15 @@ export async function validateContentFields(
         if (typeof v !== "object" || Array.isArray(v)) return { error: "meta must be an object.", patch };
         const src = v as Record<string, unknown>;
         const clean: Record<string, string> = {};
-        for (const key of ["where", "kind", "location", "jobType", "applyUrl"] as const) {
+        for (const key of ["where", "kind", "location", "jobType", "applyUrl", "timing"] as const) {
           const val = src[key];
           if (val == null || val === "") continue;
           if (typeof val !== "string" || val.length > 300)
             return { error: `meta.${key} must be a string of at most 300 characters.`, patch };
           if (key === "applyUrl" && !/^https?:\/\//i.test(val))
             return { error: "meta.applyUrl must be an http(s) URL.", patch };
+          if (key === "timing" && val !== "upcoming" && val !== "past")
+            return { error: "meta.timing must be upcoming or past.", patch };
           clean[key] = val.trim();
         }
         patch.meta = Object.keys(clean).length ? clean : null;

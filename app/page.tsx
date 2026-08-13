@@ -10,17 +10,19 @@ import { applicationCopy } from "@/lib/copy/applications";
 import { heroImages } from "@/lib/heroImages";
 import { CoverImage } from "@/components/CoverImage";
 import { MembershipPathCards } from "@/components/features/applications/MembershipPathCards";
+import { publishedPlans, loadMembershipPlans } from "@/lib/memberships/plans";
 
 // True structural facts only; live membership counts join this band once they
 // are meaningful. Never publish aspirational numbers.
 const facts = [
   { value: "6", label: "Programme pillars, from education to incubation" },
-  { value: "3", label: "Membership tiers for students, individuals, and corporates" },
+  { value: "2", label: "Apply paths — Associate and Corporate membership" },
   { value: "14", label: "Regions of Namibia, one national community" },
   { value: "2023", label: "Virtual Assets Act, the anchor of our policy work" },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const plans = publishedPlans(await loadMembershipPlans());
   return (
     <>
       {/* Hero — asymmetric split (ACT-style entry, BAN Blue accent) */}
@@ -113,14 +115,14 @@ export default function HomePage() {
         </Container>
       </Section>
 
-      {/* Membership — three-tier pricing */}
+      {/* Membership — published plans from admin catalog */}
       <Section tint>
         <Container>
           <Reveal>
             <SectionHeading title={applicationCopy.marketingTitle} lead={applicationCopy.marketingLead} />
           </Reveal>
           <div className="mt-12">
-            <MembershipPathCards />
+            <MembershipPathCards plans={plans} />
           </div>
         </Container>
       </Section>

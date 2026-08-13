@@ -5,16 +5,13 @@ import { randomBytes, randomUUID } from "crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { application, applicationStatusLog, memberships, payments, profiles } from "@/db/schema";
-import { tiers } from "@/lib/content";
 import { adumoConfig } from "@/lib/adumo";
 import { rateLimited, clientIp } from "@/lib/rateLimit";
 import { logger } from "@/lib/logger";
 import { BAN_ORG_ID } from "@/lib/applications/tenant";
 import { evaluateSignupEligibility } from "@/lib/applications/signupGate";
-import { billingTierFor } from "@/lib/applications/catalog";
-import type { AssociateAnswers } from "@/lib/applications/types";
-import { writeMembershipStatusLog } from "@/lib/memberships/statusLog";
 import { attachProfileToParty, findOrCreatePersonParty } from "@/lib/applications/party";
+import { activateMembershipPaid } from "@/lib/memberships/activate";
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,13 +20,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many attempts. Please wait a minute." }, { status: 429 });
   }
   try {
-    const { tier, fullName, email, password } = await request.json();
+    const { fullName, email, password } = await request.json();
 
-    const tierId = String(tier?.id ?? "");
-    const canonical = tiers.find((t) => t.id === tierId);
-    if (!canonical) {
-      return NextResponse.json({ error: "Please choose a valid membership tier." }, { status: 400 });
-    }
     if (typeof fullName !== "string" || fullName.trim().length < 2) {
       return NextResponse.json({ error: "A valid full name is required." }, { status: 400 });
     }
@@ -83,25 +75,32 @@ export async function POST(request: Request) {
       pendingMembership = row ?? null;
     }
 
-    const answers = (liveApplication?.answers ?? {}) as AssociateAnswers;
     const gate = evaluateSignupEligibility({
-      requestedTier: tierId,
       application: liveApplication
         ? {
             statusCode: liveApplication.statusCode,
             typeCode: liveApplication.typeCode,
-            persona: answers.persona,
+            membershipId: liveApplication.membershipId,
           }
         : null,
-      pendingMembership: pendingMembership ? { tier: pendingMembership.tier } : null,
+      pendingMembership: pendingMembership
+        ? {
+            id: pendingMembership.id,
+            planCode: pendingMembership.planCode,
+            amountNad: pendingMembership.amountNad,
+          }
+        : null,
     });
     if (!gate.ok) {
       return NextResponse.json({ error: gate.error }, { status: gate.status });
     }
 
-    const amountNad = pendingMembership
-      ? pendingMembership.amountNad
-      : Number(String(canonical.price).replace(/[^0-9]/g, ""));
+    if (!pendingMembership) {
+      return NextResponse.json(
+        { error: "BAN must create your membership offer before you can pay. Contact us if this persists." },
+        { status: 403 },
+      );
+    }
 
     const [profile] = await db
       .insert(profiles)
@@ -129,54 +128,40 @@ export async function POST(request: Request) {
     }
 
     let membership = pendingMembership;
-    if (!membership) {
-      const expectedTier = liveApplication
-        ? billingTierFor(
-            liveApplication.typeCode as "corporate" | "associate",
-            answers.persona,
-          )
-        : (tierId as "student" | "individual" | "corporate");
-      const membershipId = randomUUID();
-      const reference = `BAN-MEMBER-${randomBytes(8).toString("hex")}`;
-      const [created] = await db
-        .insert(memberships)
-        .values({
-          id: membershipId,
-          profileId: profile.id,
-          tier: expectedTier,
-          amountNad,
-          reference,
-          status: "pending",
-        })
+    if (membership.profileId !== profile.id) {
+      const [updated] = await db
+        .update(memberships)
+        .set({ profileId: profile.id })
+        .where(eq(memberships.id, membership.id))
         .returning();
-      membership = created;
-      await writeMembershipStatusLog({
-        membershipId: created.id,
-        fromStatusCode: null,
-        toStatusCode: "pending",
-        note: "Membership created from approved application at payment",
-      });
-      if (liveApplication) {
-        await db.insert(applicationStatusLog).values({
-          id: randomUUID(),
-          orgId: BAN_ORG_ID,
-          applicationId: liveApplication.id,
-          fromStatusCode: liveApplication.statusCode,
-          toStatusCode: "fee_due",
-          note: "Payment started from approved application",
-        });
-        await db
-          .update(application)
-          .set({
-            profileId: profile.id,
-            membershipId: created.id,
-            statusCode: "fee_due",
-          })
-          .where(eq(application.id, liveApplication.id));
-      }
+      membership = updated;
+    }
+
+    if (liveApplication && !liveApplication.profileId) {
+      await db
+        .update(application)
+        .set({ profileId: profile.id })
+        .where(eq(application.id, liveApplication.id));
     }
 
     const paymentRef = membership.reference;
+
+    // Scholarship / waived: activate without Adumo
+    if (membership.amountNad === 0) {
+      await activateMembershipPaid({
+        membershipId: membership.id,
+        amountNad: 0,
+        method: "waived",
+        note: "Zero-fee membership activated at signup",
+        gatewayRef: paymentRef,
+      });
+      logger.info("membership.signup.waived", { email: emailNorm, reference: paymentRef });
+      return NextResponse.json({
+        waived: true,
+        redirect: "/payment/success",
+      });
+    }
+
     await db.insert(payments).values({
       id: randomUUID(),
       membershipId: membership.id,
@@ -185,9 +170,24 @@ export async function POST(request: Request) {
       gatewayRef: paymentRef,
     });
 
+    if (liveApplication && liveApplication.statusCode === "approved") {
+      await db.insert(applicationStatusLog).values({
+        id: randomUUID(),
+        orgId: BAN_ORG_ID,
+        applicationId: liveApplication.id,
+        fromStatusCode: liveApplication.statusCode,
+        toStatusCode: "fee_due",
+        note: "Payment started from approved application",
+      });
+      await db
+        .update(application)
+        .set({ statusCode: "fee_due" })
+        .where(eq(application.id, liveApplication.id));
+    }
+
     logger.info("membership.signup.initiated", {
       email: emailNorm,
-      tier: membership.tier,
+      planCode: membership.planCode,
       reference: paymentRef,
       source: gate.source,
     });

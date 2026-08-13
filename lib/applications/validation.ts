@@ -1,4 +1,4 @@
-import { DOCUMENT_KINDS, proposedAmountFor, requiredDocumentKinds, type ApplicationTypeCode, type DocumentKindCode } from "./catalog";
+import { DOCUMENT_KINDS, requiredDocumentKinds, type ApplicationTypeCode, type DocumentKindCode } from "./catalog";
 import { FALLBACK_CATALOG, type ApplicationCatalog } from "./catalogShape";
 import type { ApplicationPayload, AssociateAnswers, CorporateAnswers } from "./types";
 
@@ -60,7 +60,6 @@ function validateSignature(dataUrl: string): string | null {
 }
 
 export type ValidatedApplication = Omit<ApplicationPayload, "signedAt"> & {
-  proposedAmount: string;
   signedAt: Date;
 };
 
@@ -136,7 +135,6 @@ export function validateApplicationPayload(
   }
 
   const answers = answersResult.answers;
-  const persona = typeCode === "associate" ? (answers as AssociateAnswers).persona : undefined;
   const signedName =
     typeCode === "corporate"
       ? `${(answers as CorporateAnswers).signatoryFirstName} ${(answers as CorporateAnswers).signatoryLastName}`.trim()
@@ -158,7 +156,6 @@ export function validateApplicationPayload(
       answers,
       declarationAccepted: true,
       signedName,
-      proposedAmount: proposedAmountFor(typeCode, persona),
       signedAt,
     },
   };

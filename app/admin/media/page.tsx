@@ -4,6 +4,7 @@ import { MediaClient, type MediaRow } from "./MediaClient";
 import { db } from "@/lib/db";
 import { media, content, profiles, partners } from "@/db/schema";
 import { requireAdmin } from "@/lib/authz";
+import { loadMembershipPlans } from "@/lib/memberships/plans";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,8 @@ export default async function AdminMediaPage({
   searchParams: Promise<{ search?: string; type?: string; page?: string }>;
 }) {
   await requireAdmin();
+  const plans = await loadMembershipPlans();
+  const planOptions = plans.map((p) => ({ code: p.code, label: p.label }));
   const sp = await searchParams;
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
   const search = sp.search ?? "";
@@ -58,7 +61,7 @@ export default async function AdminMediaPage({
       width: r.width,
       height: r.height,
       visibility: r.visibility,
-      minTier: r.minTier,
+      minPlanCode: r.minPlanCode,
       createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : null,
       usedBy: usage.get(r.id) ?? [],
     }));
@@ -70,7 +73,7 @@ export default async function AdminMediaPage({
     <div>
       <PageHero title="Media Library" lead="Upload, search, edit, replace, and reuse assets. See where each is used." />
       <div className="p-8">
-        <MediaClient initialData={items} totalPages={totalPages} currentPage={page} />
+        <MediaClient initialData={items} totalPages={totalPages} currentPage={page} planOptions={planOptions} />
       </div>
     </div>
   );

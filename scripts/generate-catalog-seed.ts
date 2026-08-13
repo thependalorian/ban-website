@@ -17,6 +17,7 @@ import {
   type CatalogOption,
 } from "../lib/applications/catalog";
 import { BAN_ORG_ID } from "../lib/applications/tenant";
+import { FALLBACK_PLANS } from "../lib/memberships/plans";
 
 const ORG = BAN_ORG_ID;
 
@@ -36,6 +37,18 @@ WHERE NOT EXISTS (
 );`;
     })
     .join("\n--> statement-breakpoint\n");
+}
+
+function insertMembershipPlans(): string {
+  return FALLBACK_PLANS.map((plan) => {
+    const meta = JSON.stringify(plan.meta).replace(/'/g, "''");
+    return `INSERT INTO "type_definition" ("id","org_id","domain","code","label","sort_order","meta")
+SELECT gen_random_uuid(), '${ORG}', 'membership_plan', '${esc(plan.code)}', '${esc(plan.label)}', ${plan.sortOrder}, '${meta}'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM "type_definition" t
+  WHERE t.org_id = '${ORG}' AND t.domain = 'membership_plan' AND t.code = '${esc(plan.code)}' AND t.deleted_at IS NULL
+);`;
+  }).join("\n--> statement-breakpoint\n");
 }
 
 const chunks = [
@@ -74,6 +87,7 @@ const chunks = [
     { code: "signature", label: "Signature" },
     { code: "application_pack", label: "Application pack" },
   ]),
+  insertMembershipPlans(),
 ];
 
 process.stdout.write(chunks.join("\n--> statement-breakpoint\n") + "\n");

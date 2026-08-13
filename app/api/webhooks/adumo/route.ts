@@ -9,6 +9,7 @@ import { logger } from "@/lib/logger";
 import { BAN_ORG_ID } from "@/lib/applications/tenant";
 import { writeMembershipStatusLog } from "@/lib/memberships/statusLog";
 import { ensureCertificate, ensureReceipt } from "@/lib/applications/generatedDocs";
+import { loadMembershipPlans, planLabel } from "@/lib/memberships/plans";
 
 export async function POST(request: Request) {
   try {
@@ -118,13 +119,15 @@ export async function POST(request: Request) {
         month: "long",
         day: "numeric",
       });
+      const plans = await loadMembershipPlans();
+      const membershipPlanLabel = planLabel(plans, membership.planCode);
       try {
         await ensureCertificate({
           membershipId: membership.id,
           applicationId: linkedApp?.id ?? null,
           partyId: linkedApp?.partyId ?? null,
           userName: memberName,
-          tier: membership.tier,
+          planLabel: membershipPlanLabel,
           joinDate,
         });
         await ensureReceipt({
@@ -133,7 +136,7 @@ export async function POST(request: Request) {
           partyId: linkedApp?.partyId ?? null,
           reference: membership.reference,
           memberName,
-          tier: membership.tier,
+          planLabel: membershipPlanLabel,
           amountNad: membership.amountNad,
           paidAt: joinDate,
         });

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { memberships, media, profiles } from "@/db/schema";
 import { getSessionUser } from "@/lib/authz";
 import { ensureCertificate } from "@/lib/applications/generatedDocs";
+import { loadMembershipPlans, planLabel } from "@/lib/memberships/plans";
 import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
@@ -31,10 +32,11 @@ export async function GET() {
   });
 
   try {
+    const plans = await loadMembershipPlans();
     const stored = await ensureCertificate({
       membershipId: membership.id,
       userName: user.fullName,
-      tier: membership.tier,
+      planLabel: planLabel(plans, membership.planCode),
       joinDate,
     });
     const [file] = await db.select().from(media).where(eq(media.id, stored.mediaId)).limit(1);

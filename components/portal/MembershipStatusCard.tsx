@@ -3,12 +3,6 @@ import { type MembershipInfo } from '@/lib/account';
 import { Icon } from '@/components/Icon';
 import Link from 'next/link';
 
-const tierLabel: Record<string, string> = {
-  student: "Student Member",
-  individual: "Individual Member",
-  corporate: "Corporate Member",
-};
-
 const statusColors: Record<string, string> = {
     active: 'badge-success',
     pending: 'badge-warning',
@@ -44,8 +38,8 @@ export function MembershipStatusCard({ membership }: { membership: MembershipInf
             <div className="stat-figure text-primary">
               <Icon name="identification-card" size={32} />
             </div>
-            <div className="stat-title">Tier</div>
-            <div className="stat-value text-primary">{tierLabel[membership.tier] ?? membership.tier}</div>
+            <div className="stat-title">Plan</div>
+            <div className="stat-value text-primary text-lg">{membership.planLabel}</div>
           </div>
           
           <div className="stat">

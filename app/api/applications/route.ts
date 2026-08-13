@@ -94,7 +94,6 @@ export async function POST(request: Request) {
         signedName: validated.value.signedName,
         signedAt: validated.value.signedAt,
         partyId: applicantPartyId,
-        proposedAmount: validated.value.proposedAmount,
         currencyCode: "NAD",
       })
       .returning();

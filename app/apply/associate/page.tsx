@@ -14,10 +14,11 @@ export const metadata: Metadata = {
 export default async function AssociateApplyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tier?: string }>;
+  searchParams: Promise<{ persona?: string }>;
 }) {
-  const { tier } = await searchParams;
-  const defaultPersona = tier === "student" ? "Student" : tier === "individual" ? "Professional" : undefined;
+  const { persona } = await searchParams;
+  const defaultPersona =
+    persona === "Student" || persona === "Professional" ? persona : undefined;
   const catalog = await loadApplicationCatalog();
 
   return (

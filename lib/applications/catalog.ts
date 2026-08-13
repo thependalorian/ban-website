@@ -293,19 +293,3 @@ export const EMPLOYEE_COUNTS = EMPLOYEE_BANDS;
 export function requiredDocumentKinds(typeCode: ApplicationTypeCode): DocumentKindCode[] {
   return documentKindsFor(typeCode).filter((kind) => isRequiredDocument(typeCode, kind));
 }
-
-export function billingTierFor(
-  typeCode: ApplicationTypeCode,
-  persona?: string,
-): "corporate" | "student" | "individual" {
-  if (typeCode === "corporate") return "corporate";
-  if (persona === "Student") return "student";
-  return "individual";
-}
-
-export function proposedAmountFor(typeCode: ApplicationTypeCode, persona?: string): string {
-  const tier = billingTierFor(typeCode, persona);
-  if (tier === "corporate") return "1000.00";
-  if (tier === "student") return "150.00";
-  return "300.00";
-}
